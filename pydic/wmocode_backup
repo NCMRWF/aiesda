@@ -9,6 +9,7 @@ WMO_DESCRIPTOR_TO_SUBTYPE = {
     301002: (10002, "station_name", "elemlist_METADATA"),
     301011: (10011, "station_block", "elemlist_METADATA"),
     301012: (10012, "station_latlon", "elemlist_METADATA"),
+    301150: (10015, "wigos_id", "elemlist_METADATA"),  # WIGOS station identifier sequence
 
     # Category 02 [Table A Cat 0/1: Surface common sequences]
     302001: (10101, "surface_header", "elemlist_SURFHEAD"),
@@ -28,10 +29,15 @@ WMO_DESCRIPTOR_TO_SUBTYPE = {
     306001: (60201, "oceanographic_common", "elemlist_OCEANCOMMON"),
 
     # Category 07 [Table A Cat 0: Surface report sequences - land]
+    307073: (10100, "landsynop", "elemlist_LNDSYB"),  # Regional/Specialized Land Synop Variant
+    307079: (10105, "coastal_synop", "elemlist_COASTAL_SYNOP"), # SYNOP Fixed Coastal Station with Wave Blocks
     307080: (10100, "landsynop", "elemlist_LNDSYB"),
     307081: (10100, "landsynop", "elemlist_LNDSYB"),
     307082: (10800, "mobsynop", "elemlist_MOBSYN"),
+    307086: (10100, "landsynop", "elemlist_LNDSYB"), # WIGOS Land Synop / RA VI
     307090: (11100, "metar", "elemlist_METARS"),
+    307091: (11100, "metar", "elemlist_METARS"), #
+    307092: (10800, 'mobsynop', 'elemlist_LNDSYB'),
     307096: (10100, "landsynop", "elemlist_LNDSYB"), # SYNOP with Supplementary Information (GBON/AWS)
 
     # Category 08 [Table A Cat 1: Surface report sequences - sea]

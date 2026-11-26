@@ -1,18 +1,32 @@
 keys: information
-obsgroup: 3 
+obsgroup: 3
 obsname: aircraft
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [30100,] 
-elemcntlst: [,]
+gdasname:
+bufrmtyp:
+obsubtyplst: [30100, 30200, 30300, 30400, 30500]
+elemcntlst: [26, 22, 18, 18, 23]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
-OBSTORE: Aircraft 
-HDRFILE: 
+OBSTORE: Aircraft
+HDRFILE:
 longname: Aircraft
 satinstsnsr: aircraft
-elemlist_:  
+elemlist_30100: [40, 30, 42, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 41, 58, 32, 52, 53, 123, 55, 364, 246, 262, 124]
+elemlist_30200: [30, 96, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 52, 53, 123, 55, 262, 97, 29]
+elemlist_30300: [30, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 55, 52, 53, 246]
+elemlist_30400: [30, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 52, 53, 32, 55]
+elemlist_30500: [1, 2, 3, 4, 5, 6, 7, 8, 29, 494, 30, 58, 496, 55, 52, 159, 160, 53, 257, 258, 259, 260, 261]
 brightnessTemperature:
-metdbsubtype: 
-SatID: 
+metdbsubtype:
+SatID:
+
+# 30100: AMDARS (Aircraft Meteorological Data Relay covering WMO 311003, 311005, and 311011 - Unified 26-element superset) ACARS, AMDAR-profile, e-AMDAR,
+# 30200: AIREPS (Aircraft Report / WMO 311001), BUFR_AIREPS,
+# 30300: TAMDAR (Tropospheric Airborne Meteorological Data Reporting / WMO 311009)
+# 30400: WISDOM (Wind vector and Sounding Data / Balloon Report / WMO 311013)
+# 30500: Mode-S / EMADDC (European Meteorological Aircraft Data Centre / WMO 311007)
+
+
+
+

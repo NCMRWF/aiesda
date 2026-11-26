@@ -1,19 +1,23 @@
 keys: information
-obsgroup: 
+obsgroup: 21
 obsname: atovs
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [21400,] 
-elemcntlst: [,]
+gdasname:
+bufrmtyp:
+obsubtyplst: [21400]
+elemcntlst: [85]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
-OBSTORE: ATOVS 
-HDRFILE: 
+OBSTORE: ATOVS
+HDRFILE:
 longname: ATOVS
-satinstsnsr:  metop1-atovs,metop3-atovs,noaa15-atovs,noaa18-atovs,noaa19-atovs
-elemlist_:  
-brightnessTemperature:
-metdbsubtype: 
+satinstsnsr: metop1-atovs,metop3-atovs,noaa15-atovs,noaa18-atovs,noaa19-atovs
+elemlist_21400: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 194, 191, 199, 206, 61, 36, 197, 198, 195, 196, (19 sets of: 437), 437, (20 sets of: 437), (15 sets of AVHRR/emissivity elements), 209, 61, 436, 440, 443, 444, 445, (10 sets of: 439), 389, 390, 391]
+brightnessTemperature: [0,0,0,19,25,31,37,43,49,55,61]
+metdbsubtype:
 SatID: [3,4,206,209,223,784]
 snsr: hirs,amsua,mhs
+
+# 21400: ATOVSG (ATOVS Global), ATOVSL (ATOVS Local)
+
+

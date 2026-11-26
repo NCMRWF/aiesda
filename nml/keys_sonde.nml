@@ -1,18 +1,31 @@
 keys: information
 obsgroup: 5
 obsname: sonde
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [,] 
-elemcntlst: [,]
+gdasname:
+bufrmtyp:
+obsubtyplst: [50100, 50101, 50102, 50200, 50201, 50400, 50500]
+elemcntlst: [33, 33, 34, 32, 32, 22, 22]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
 OBSTORE: Sonde
-HDRFILE: 
-longname: Sonde 
+HDRFILE:
+longname: Sonde
 satinstsnsr: sonde
-elemlist_: 
-brightnessTemperature: 
-metdbsubtype: 
-SatID: 
+elemlist_50100: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+elemlist_50101: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+elemlist_50102: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+elemlist_50200: [59, 60, 92, 30, 1, 2, 36, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+elemlist_50201: [59, 60, 92, 30, 1, 2, 36, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+elemlist_50400: [60, 105, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 36, 88, 91, 159, 160, 208, 207]
+elemlist_50500: [60, 105, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 36, 88, 91, 159, 160, 208, 207]
+brightnessTemperature:
+metdbsubtype:
+SatID:
+#50100: TEMP
+#50101: TEMPSHIP
+#50102: RADIOSONDE
+#50200: PILOT
+#50201: PILOTSHIP
+#50400: PROFILER
+#50500: RASS

@@ -1,0 +1,237 @@
+namelist_metadata:
+  keys_ahi:
+    obsgroup: 2
+    obsname: ahi
+    OBSTORE: AHI
+    satinstsnsr: ahi
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [26320]
+  keys_aircraft:
+    obsgroup: 3
+    obsname: aircraft
+    OBSTORE: Aircraft
+    satinstsnsr: aircraft
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [30100, 30200, 30300, 30400, 30500]
+  keys_airs:
+    obsgroup: 2
+    obsname: airs
+    OBSTORE: AIRS
+    satinstsnsr: aqua-airs
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [24000]
+  keys_amsr:
+    obsgroup: 2
+    obsname: amsr
+    OBSTORE: AMSR
+    satinstsnsr: amsr
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [25000]
+  keys_atms:
+    obsgroup: 2
+    obsname: atms
+    OBSTORE: ATMS
+    satinstsnsr: atms
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [21800]
+  keys_atovs:
+    obsgroup: 2
+    obsname: atovs
+    OBSTORE: ATOVS
+    satinstsnsr: atovs
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [21400]
+  keys_cris:
+    obsgroup: 2
+    obsname: cris
+    OBSTORE: CrIS
+    satinstsnsr: cris
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [26000]
+  keys_gmihigh:
+    obsgroup: 2
+    obsname: gmihigh
+    OBSTORE: GMIHigh
+    satinstsnsr: gmihigh
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [27110]
+  keys_gmilow:
+    obsgroup: 2
+    obsname: gmilow
+    OBSTORE: GMILow
+    satinstsnsr: gmilow
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [27200]
+  keys_goesabi:
+    obsgroup: 2
+    obsname: goesabi
+    OBSTORE: GOESABI
+    satinstsnsr: goes-abi
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [26330]
+  keys_gpsro:
+    obsgroup: 2
+    obsname: gpsro
+    OBSTORE: GPSRO
+    satinstsnsr: gpsro
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [22900]
+  keys_grndgps:
+    obsgroup: 2
+    obsname: grndgps
+    OBSTORE: GrndGPS
+    satinstsnsr: grndgps
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [21700]
+  keys_hloswind:
+    obsgroup: 2
+    obsname: hloswind
+    OBSTORE: HLOSWind
+    satinstsnsr: hloswind
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [28100]
+  keys_iasi:
+    obsgroup: 2
+    obsname: iasi
+    OBSTORE: IASI
+    satinstsnsr: iasi
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [24100]
+  keys_in3di:
+    obsgroup: 2
+    obsname: in3di
+    OBSTORE: INSAT3D_IM
+    satinstsnsr: insat3d_im
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [26800]
+  keys_in3ds:
+    obsgroup: 2
+    obsname: in3ds
+    OBSTORE: INSAT3D_SD
+    satinstsnsr: insat3d_sd
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [26900]
+  keys_monitor:
+    obsgroup: 0
+    obsname: monitor
+    OBSTORE: Monitor
+    satinstsnsr: monitor
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: []
+  keys_mwri:
+    obsgroup: 2
+    obsname: mwri
+    OBSTORE: MWRI
+    satinstsnsr: mwri
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [29000]
+  keys_mwsfy3:
+    obsgroup: 2
+    obsname: mwsfy3
+    OBSTORE: MWSFY3
+    satinstsnsr: fy3_mws
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [27000]
+  keys_sattcwv:
+    obsgroup: 2
+    obsname: sattcwv
+    OBSTORE: SatTCWV
+    satinstsnsr: sattcwv
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [25410]
+  keys_satwind:
+    obsgroup: 31
+    obsname: satwind
+    OBSTORE: Satwind
+    satinstsnsr: satwind
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [21000, 24900, 22200, 22300, 22100, 22400, 22500, 25200, 23500, 25900, 22600, 23600, 27100, 26400]
+  keys_scatwind:
+    obsgroup: 31
+    obsname: scatwind
+    OBSTORE: Scatwind
+    satinstsnsr: scatwind
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [25150, 25160, 25170, 25180]
+  keys_seviri:
+    obsgroup: 2
+    obsname: seviri
+    OBSTORE: SEVIRI
+    satinstsnsr: seviri
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [24510, 24520]
+  keys_sonde:
+    obsgroup: 5
+    obsname: sonde
+    OBSTORE: Sonde
+    satinstsnsr: sonde
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [50100, 50101, 50102, 50200, 50201, 50300, 50400, 50500]
+  keys_ssmis:
+    obsgroup: 2
+    obsname: ssmis
+    OBSTORE: SSMIS
+    satinstsnsr: ssmis
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [23100]
+  keys_surface:
+    obsgroup: 1
+    obsname: surface
+    OBSTORE: Surface
+    satinstsnsr: surface
+    maxindx: 621
+    hdrsize: 339
+    lutsize: 128
+    obsubtyplst: [10100, 10200, 10300, 10500, 10600, 10700, 10800, 10900, 11000, 11100, 11200, 11300]
+
+

@@ -1,19 +1,21 @@
 keys: information
-obsgroup: 
+obsgroup: 28
 obsname: hloswind
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [,] 
-elemcntlst: [,]
+gdasname:
+bufrmtyp:
+obsubtyplst: [28100,]
+elemcntlst: [20,]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
-OBSTORE: HLOSwind 
-HDRFILE: 
+OBSTORE: HLOSwind
+HDRFILE:
 longname: HLOS_Wind
 satinstsnsr: aeolus-hloswind
-elemlist_:  
+elemlist_28100: [27, 3, 4, 5, 6, 7, 8, 1, 2, 36, 191, 88, 206, 198, 199, 123, 124, 206, 437, 438]
 brightnessTemperature:
-metdbsubtype: 
-SatID: 
+metdbsubtype:
+SatID: 223
+
+
 

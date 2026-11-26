@@ -30,6 +30,7 @@ varno_nml = os.environ.get('odb_varno_nml', os.path.join(OBSNMLDIR, "odb_varno_n
 subtype_nml = os.environ.get('obs_subtype_nml', os.path.join(OBSNMLDIR, "obs_subtype.nml"))
 ECBUFRNML = os.environ.get('ECBUFRNML', os.path.join(OBSNMLDIR, "ecbufr_fieldname.nml"))
 AAPP_NML = os.environ.get('AAPP_NML', os.path.join(OBSNMLDIR, "aapp_fieldname.nml"))
+WMO_CATLOG = os.environ.get('WMO_CATLOG', os.path.join(OBSNMLDIR, "wmo_gts_catalog.yaml"))
 
 import obslib
 import traceback
@@ -37,6 +38,9 @@ import pandas
 import numpy
 import collections
 import eccodes
+import yaml
+import wmodic
+import gribapi
 
 def get_bufr_subtype_elements(bufr_path):
     with open(bufr_path, "rb") as f:
@@ -82,6 +86,48 @@ def get_bufr_subtype_elements(bufr_path):
                 # Always release handle to avoid memory leaks on HPC runs
                 eccodes.codes_release(gid)
 
+def gts_wmo_class_verify(infile):
+    #fileinfo=obslib.gts_file_path_info(infile)
+    fileinfo=get_stream_obstype_config(infile)
+    gts_catalog=obslib.readyaml(WMO_CATLOG)
+    bypassed_streams = set(gts_catalog["pipeline_filter_rules"]["bypassed_streams"])
+    #print(bypassed_streams)
+    if fileinfo["wmoclass"] in bypassed_streams:
+        #print(f"Skipping bypassed stream: {fileinfo['wmoclass']}")
+        return None
+    else:
+        file_desc=wmo_gts_bufr_file_check(infile)
+        if file_desc is None:
+            return None
+        else:
+            if hasattr(file_desc, "__iter__"):
+                fileinfo["descriptors"] = "list" #",".join(map(str, file_desc))
+            else:
+                fileinfo["descriptors"] = str(file_desc)
+            fileinfodf=pandas.DataFrame([fileinfo])
+            return fileinfodf
+
+def get_stream_obstype_config(bufr_filepath):
+    """
+    Resolves observation type, subtype code, stname, and default namelist 
+    for a given GTS file using the catalog mapping.
+    """
+    fileinfo = obslib.gts_file_path_info(bufr_filepath)
+    wmoclass = fileinfo["wmoclass"]
+    
+    gts_catalog = obslib.readyaml(WMO_CATLOG)
+    mapping = gts_catalog.get("t1t2_obstype_mapping", {})
+    
+    # Fallback to default_stream if T1T2 code isn't explicitly mapped
+    config = mapping.get(wmoclass, mapping.get("default_stream"))
+    fileinfo.update({ 
+        "wmoclass": wmoclass,
+        "obstype": config["obstype"],
+        "subtype_code": config["subtype_code"],
+        "stname": config["stname"],
+        "nmlfile": config["default_nml"]
+    })
+    return fileinfo
 
 def get_bufr_descriptors(bufr_filepath):
     print("inside get descriptors function")
@@ -95,27 +141,89 @@ def get_bufr_descriptors(bufr_filepath):
                 descriptors = eccodes.codes_get_array(ibufr, "unexpandedDescriptors")
             except Exception:
                 try:
-                    descriptors = eccodes.codes_get_array(
-                        ibufr, "unexpandedDescriptorsArray"
-                    )
+                    descriptors = eccodes.codes_get_array(ibufr, "unexpandedDescriptorsArray")
                 except Exception:
                     descriptors = []
             eccodes.codes_release(ibufr)
-    print(descriptors)
-    info=obslib.get_subtype_info_from_descriptor(descriptors)
-    print(info)
+    info=wmodic.get_subtype_info_from_descriptor(descriptors)
+    if info is None:
+        elist=wmodic.generate_elist(descriptors)
+        print(elist)
     return info
+
+
+
+def wmo_gts_bufr_file_check(filepath):
+    descriptors = None
+    if os.path.getsize(filepath) == 0:
+        #print(f"Skipping empty file: {filepath}")
+        return descriptors
+    with open(filepath, 'rb') as f:
+        while True:
+            gid = None
+            try:
+                gid = eccodes.codes_bufr_new_from_file(f)
+                if gid is None:
+                    break
+                # Attempt to get unexpanded descriptors with fallback
+                try:
+                    descriptors = eccodes.codes_get_array(gid, 'unexpandedDescriptors')
+                except Exception:
+                    try:
+                        descriptors = eccodes.codes_get_array(gid, 'unexpandedDescriptorsArray')
+                    except Exception:
+                        descriptors = None
+                if descriptors is not None and len(descriptors) > 0:
+                    # Note: We don't return directly inside the try block 
+                    # without letting the `finally` block execute, or we clean up first.
+                    # Returning here safely is fine ONLY IF the finally block runs afterward.
+                    break
+            except Exception as e:
+                #print(f"Skipping malformed message in {filepath}: {e}")
+                break
+            finally:
+                # Ensure the C-level memory handle is always released safely
+                if gid is not None:
+                    eccodes.codes_release(gid)
+    return descriptors
+
+"""
+def wmo_gts_bufr_file_check(filepath):
+    descriptors=None
+    if os.path.getsize(filepath) == 0:
+        print(f"Skipping empty file: {filepath}")
+        return descriptors
+    with open(filepath, 'rb') as f:
+        while True:
+            try:
+                gid = eccodes.codes_bufr_new_from_file(f)
+                if gid is None:
+                    break
+                try:
+                    descriptors=eccodes.codes_get_array(gid, 'unexpandedDescriptors')
+                except Exception:
+                    descriptors = eccodes.codes_get_array(ibufr, "unexpandedDescriptorsArray")
+                if descriptors is not None and len(descriptors) > 0:
+                    return descriptors
+            except Exception as e:
+                print(f"Skipping malformed message in {filepath}: {e}")
+                break
+            finally:
+                eccodes.codes_release(gid)
+    return descriptors
+"""
 
 def get_ecbufr_elist(bufr_filepath,nmlfile=None,obsname=None):
     info = get_bufr_descriptors(bufr_filepath)
+    print(info)
     subtypecode=info.get("subtype_code")
     subtype=info.get("subtype")
     obstype=info.get("obstype")
     elemlist_key=info.get("elemlist_key")
     obsname=obstype.lower()
-    print(obstype)
+    #print(obstype)
     #stypcode=obslib.get_subtype_code(nmlfile,subtype)
-    print(elemlist_key)
+    #print(elemlist_key)
     if nmlfile is None:
         nmlfile = os.environ.get(
             "KEYNMLFILE", os.path.join(OBSNMLDIR, f"keys_{obsname}.nml")
@@ -162,7 +270,7 @@ def rename_field(data):
 
 def get_ecbufr_fieldlist(bufr_filepath, elemlist=None, nmlfile=None, eleindxmaptbl=ECBUFRNML, subtyp=None, obsname=None):
     print("indide get fieldlist function")
-    print(subtyp)
+    #print(subtyp)
     if obsname is None:
        bsname="surface"
     if nmlfile is None:
@@ -267,18 +375,18 @@ def read_element(ibufr, field, count, data, eleindxmaptbl=ECBUFRNML):
     else:
         try:
             data1 = eccodes.codes_get_array(ibufr, fieldname)
-            print(len(data.index), len(data1), count)
             if len(data1) != count:
-                data1 = [None] * count
                 print(f"{len(data1)} is not maching with expected count {count}")
+                print(len(data.index), len(data1), count)
+                data1 = [None] * count
         except Exception:
             data1 = [None] * count
 
     if len(data1) == 1:
         data1 = [data1[0]] * count
-    print(elename)
-    print(data1)
-    print(data)
+    #print(elename)
+    #print(data1)
+    #print(data)
     data[elename] = data1
     return data
 
@@ -301,7 +409,7 @@ def message_read(ibufr, fieldlist=None, eleindxmaptbl=ECBUFRNML):
         fields = list(fieldlist.items())
     else:
         fields = list(enumerate(fieldlist))
-    print(fields)
+    #print(fields)
 
     for indx, field in fields:
         data = read_element(ibufr, field, count, data, eleindxmaptbl=eleindxmaptbl)
@@ -315,13 +423,20 @@ def bufr_decode(input_file, nmlfile, eleindxmaptbl=ECBUFRNML, elemlist=None, sub
     frames = []
     with open(input_file, 'rb') as f:
         while True:
-            ibufr = eccodes.codes_bufr_new_from_file(f)
-            if ibufr is None:
+            try:
+                ibufr = eccodes.codes_bufr_new_from_file(f)
+                if ibufr is None:
+                    break
+            except (eccodes.CodesInternalError, Exception) as e:
+                # Reached premature EOF, trailing padding, or malformed trailing bytes
                 break
             try:
                 eccodes.codes_set(ibufr, 'unpack', 1)
                 data1 = message_read(ibufr, fieldlist, eleindxmaptbl=eleindxmaptbl)
-                frames.append(data1)
+                if data1 is not None and not data1.empty:
+                    frames.append(data1)
+            except (gribapi.errors.DecodingError, eccodes.CodesInternalError) as err:
+                print(f"Warning: skipping message in {input_file} due to decode error: {err}")
             finally:
                 eccodes.codes_release(ibufr)
     if frames:
@@ -330,24 +445,70 @@ def bufr_decode(input_file, nmlfile, eleindxmaptbl=ECBUFRNML, elemlist=None, sub
         data = pandas.DataFrame()
     if 'subtypecode' not in locals() or subtypecode is None:
         info = get_bufr_descriptors(input_file)
-        subtypecode=info.get("subtype_code")
+        if isinstance(info, dict):
+            subtypecode=info.get("subtype_code")
         #print(subtypecode)
-    data = data.assign(subtype=[int(subtypecode)] * len(data))
-    #print(data)
-    return data
+    if subtypecode is not None:
+        data = data.assign(subtype=[int(subtypecode)] * len(data))
+        #print(data)
+        return data
+    else:
+        return None
 
 
-def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, eleindxmaptbl=None, elemlist=None, subtype=None, keyfieldlst=None, minval=-99999.99, maxval=99999.99, obsname=None, field=None):
+def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None, offset=None, fldrlst=None, wrkdir=None, txtlstfile=None, eleindxmaptbl=None, elemlist=None, subtype=None, keyfieldlst=None, minval=-99999.99, maxval=99999.99, obsname=None, field=None):
     """
     Decodes multiple BUFR files matching a glob pattern, applies window filters, 
     and returns a combined pandas DataFrame.
     """
     print("inside ecbufr library parent function call")
     #print(subtype)
+    #print(Tnode)
+    #print(slctstr)
+    #print(obsname)
+    #print(fldrlst)
+    if txtlstfile is None:
+        filelist=obslib.generate_bufr_infile_list(wrkdir, bufr_filepath, obsname, fldrlst=fldrlst, tnode=Tnode, pdy=pdy, cyc=cyc, offset=offset)
+    else:
+        filelist=obslib.filelistsort(txtlstfile)
+    #print(filelist)
+    output_csv=os.path.join(wrkdir,f"{obsname}_{pdy}_{cyc}_inputfileinfo.csv")
+    if os.path.exists(output_csv):
+        os.remove(output_csv)
+        print(f"Removed existing file: {output_csv}")
+        print(output_csv)
+    infiles=[]
+    callrptflg=False
+    for file1 in filelist:
+        fileinfodf=gts_wmo_class_verify(file1)
+        if fileinfodf is not None and not fileinfodf.empty and "obstype" in fileinfodf.columns:
+            matched = fileinfodf[fileinfodf["obstype"] == obsname]
+            if not matched.empty:
+                # Write header only if the file does not exist yet
+                write_header = not os.path.exists(output_csv)
+                fileinfodf.to_csv(output_csv, mode='a', header=write_header, index=False)
+                infiles.append(file1)
+                status_lines = [
+                        f"Obstype : {fileinfodf.obstype.values[0]}",
+                        f"File count: {len(pandas.read_csv(output_csv))}",
+                        f"File    : {file1}",
+                        ]
+                callrptflg=print_multiline_status(status_lines, callrptflg=callrptflg)
+                #print(f"\rObstype {fileinfodf.obstype.values[0]} at {len(pandas.read_csv(output_csv))} is {file1}", end="", flush=True)
+                # Dynamic single-line update using \r
+                #print(f"\rTotal {len(pandas.read_csv(output_csv))} rows (excluding header) in file {os.path.basename(output_csv)}", end="", flush=True)
+    if not infiles:
+        print(
+            f"Warning: No files matched obstype '{obsname}' out of {len(filelist)} "
+            f"candidate files in {txtlstfile}."
+        )
+        return None
+
     if keyfieldlst is None:
-        searchstring = os.path.join(bufr_filepath, slctstr)
-        infiles = obslib.globlist(searchstring)
+        #searchstring = os.path.join(bufr_filepath, slctstr)
+        #infiles = obslib.globlist(searchstring)
         target_file = infiles[0] if isinstance(infiles, (list, tuple)) else infiles
+        print(target_file)
         fieldtable = get_ecbufr_fieldlist(target_file)
     #print(ecbufr_fldlst)
     #return ecbufr_fldlst
@@ -355,7 +516,7 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, eleindxmaptbl=None
         print(fieldtable)
         keyfieldlst = fieldtable.fieldname.values.tolist()
         #fieldlist = get_ecbufr_fieldlist(nmlfile=nmlfile, eleindxmaptbl=eleindxmaptbl, elemlist=elemlist, subtyp=subtype)
-        print(keyfieldlst)
+        #print(keyfieldlst)
         #print(fieldlist)
 
         if obsname is None:
@@ -365,7 +526,6 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, eleindxmaptbl=None
         if eleindxmaptbl is None:
             eleindxmaptbl = ECBUFRNML
         
-        
     
     if len(infiles) == 0:
         print(f"File not found: {searchstring}")
@@ -374,44 +534,25 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, eleindxmaptbl=None
     
     frames = []
     for infile in infiles:
+        stream_cfg = get_stream_obstype_config(infile)
+        print(stream_cfg)
         #print(infile)
         data1 = bufr_decode(infile, nmlfile, eleindxmaptbl=eleindxmaptbl, elemlist=elemlist, subtype=subtype,fieldlist=keyfieldlst)
-        
-        if not data1.empty and minval is not None and maxval is not None:
-            # Target only coordinate or relevant numeric fields
-            valid_filter_fields = [f for f in ['latitude', 'longitude'] if f in keyfieldlst]
-            for field in valid_filter_fields:
-                data1 = obslib.frame_window_filter(data1, item=field, minval=minval, maxval=maxval)
-            
-        frames.append(data1.copy())
-
+        if data1 is not None:
+            if not data1.empty and minval is not None and maxval is not None:
+                # Target only coordinate or relevant numeric fields
+                valid_filter_fields = [f for f in ['latitude', 'longitude'] if f in keyfieldlst]
+                for field in valid_filter_fields:
+                    data1 = obslib.frame_window_filter(data1, item=field, minval=minval, maxval=maxval)
+            frames.append(data1.copy())
     if frames:
         data = pandas.concat(frames, ignore_index=True)
     else:
         data = pandas.DataFrame()
-        
     data = obslib.reset_index(data)
-    print(data)
+    #print(data)
     return data
 
 
 
 
-"""
-def read_element(ibufr, field, count, data, eleindxmaptbl=ECBUFRNML):
-    elename = field.elename
-    fieldname = field.fieldname
-    dtype = get_dtype(fieldname, eleindxmaptbl)
-    
-    if dtype in ["iVal", "rVal"]:
-        data1 = eccodes.codes_get(ibufr, fieldname)
-        data1 = [data1] * count
-    else:
-        data1 = eccodes.codes_get_array(ibufr, fieldname)
-        
-    if len(data1) == 1:
-        data1 = [data1[0]] * count
-        
-    data[elename] = data1
-    return data
-"""

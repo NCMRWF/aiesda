@@ -1,0 +1,567 @@
+obsservation_classification:
+  surface:
+    10100:
+      name: landsynop
+      desc_code: 307080
+      gtst1t2key: ["SM", "IS"]
+      elemlist: [59, 60, 61, 105, 1, 2, 36, 80, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 46, 47, 45, 103, 62, 63, 64, 242, 65, 44, 43, 37]
+    10200:
+      name: shipsynop
+      desc_code: 308001
+      gtst1t2key: ["SM", "IS"]
+      elemlist: [59, 80, 61, 105, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 46, 47, 45, 103, 62, 242, 65, 44, 63, 243, 64, 37]
+    10300:
+      name: buoy
+      desc_code: 308002
+      gtst1t2key: ["SM", "IS"]
+      elemlist: [59, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 61, 105, 80, 36, 46, 47, 45, 103, 62, 242, 63, 65, 44]
+    10500:
+      name: srew
+      desc_code: 307081
+      gtst1t2key: ["SM"]
+      elemlist: []
+    10600:
+      name: radar
+      desc_code: 313001
+      gtst1t2key: ["SD"]
+      elemlist: []
+    10700:
+      name: wavenet
+      desc_code: 308008
+      gtst1t2key: ["OM"]
+      elemlist: []
+    10800:
+      name: mobsynop
+      desc_code: 307082
+      gtst1t2key: ["SM"]
+      elemlist: []
+    10900:
+      name: openroad
+      desc_code: 307081
+      gtst1t2key: ["SX"]
+      elemlist: []
+    11000:
+      name: airquality
+      desc_code: 328001
+      gtst1t2key: ["AX"]
+      elemlist: []
+    11100:
+      name: metar
+      desc_code: 307090
+      gtst1t2key: ["IS", "SA"]
+      elemlist: [59, 60, 61, 105, 1, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 46, 47, 45, 103, 62, 64, 242]
+    11200:
+      name: sferics
+      desc_code: 307000
+      gtst1t2key: ["SX"]
+      elemlist: []
+    11300:
+      name: atdnet
+      desc_code: 307000
+      gtst1t2key: ["SX"]
+      elemlist: []
+
+  satellite:
+    20100:
+      name: usaura
+      desc_code: 315001
+      gtst1t2key: ["UA"]
+      elemlist: []
+    20200:
+      name: usauwa
+      desc_code: 315001
+      gtst1t2key: ["UA"]
+      elemlist: []
+    20300:
+      name: seawinds
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    20400:
+      name: aatsr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    20500:
+      name: esauwi
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    20600:
+      name: ukmosst
+      desc_code: 319000
+      gtst1t2key: ["SE"]
+      elemlist: []
+
+    21000:
+      name: satob
+      desc_code: 312001
+      gtst1t2key: ["TZ", "IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 369, 187, 10, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 611, 204, 93, 281, 279, 280]
+    21100:
+      name: tovs_global
+      desc_code: 310002
+      gtst1t2key: ["IU"]
+      elemlist: []
+    21200:
+      name: tovs_local
+      desc_code: 310002
+      gtst1t2key: ["IU"]
+      elemlist: []
+    21400:
+      name: atovs_global
+      desc_code: 310001
+      gtst1t2key: ["IU", "US"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 194, 191, 199, 206, 61, 36, 197, 198, 195, 196, (19 sets of: 437), 437, (20 sets of: 437), (15 sets of AVHRR/emissivity elements), 209, 61, 436, 440, 443, 444, 445, (10 sets of: 439), 389, 390, 391]
+    21500:
+      name: atovs_local
+      desc_code: 310001
+      gtst1t2key: ["IU", "US"]
+      elemlist: []
+    21600:
+      name: ssmi
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    21700:
+      name: gpsiwv
+      desc_code: 310070
+      gtst1t2key: ["IU", "US"]
+      elemlist: [3, 4, 5, 6, 7, 8, 1, 2]
+    21800:
+      name: atms
+      desc_code: 310011
+      gtst1t2key: ["IU"]
+      elemlist: [27, 108, 109, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 194, 191, 199, 61, 36, 197, 198, 195, 196, (22 sets of: 437), 206, 209, 61, 436, 440, 441, 442, (22 sets of: 436, 437, 439)]
+    21900:
+      name: atmshr
+      desc_code: 310011
+      gtst1t2key: ["IU"]
+      elemlist: []
+    22000:
+      name: goes_amw
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: []
+    22002:
+      name: goes_vis
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: []
+    22003:
+      name: goes_wv
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: []
+    22100:
+      name: esahrvw
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203]
+    22200:
+      name: esacmw
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 204, 215]
+    22300:
+      name: esacswvw
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 369, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 281, 279, 280]
+    22400:
+      name: esahrwvw
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 289, 290, 291]
+    22500:
+      name: goes_bufr
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 445, 446, 447]
+    22600:
+      name: modis
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 281, 279, 280]
+    22800:
+      name: airs
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: [27, 195, 196, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 198, 199, 88, (339 sets of: 435, 437, 439), 389, 390, 391, 36, 197, (15 sets of: 437, 439)]
+    22900:
+      name: gpsro
+      desc_code: 310070
+      gtst1t2key: ["IU"]
+      elemlist: [3, 4, 5, 6, 7, 8, 1, 2, 108, 27, 194, 206, 207, 36, 36, 199, 28, (999 sets of: 437, 438, 130, 1, 2, 198)]
+    23000:
+      name: saltssh
+      desc_code: 312020
+      gtst1t2key: ["OO"]
+      elemlist: []
+    23100:
+      name: ssmis
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 381, 382, 1, 2, 401, 402, 383, 383, 383, 383, 383, 383, 383]
+    23200:
+      name: amsub
+      desc_code: 310001
+      gtst1t2key: ["IU"]
+      elemlist: []
+    23300:
+      name: nsst100
+      desc_code: 319000
+      gtst1t2key: ["SE"]
+      elemlist: []
+    23400:
+      name: nsst50
+      desc_code: 319000
+      gtst1t2key: ["SE"]
+      elemlist: []
+    23500:
+      name: jmawinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 547, 52, 53, 548, 546]
+    23600:
+      name: msgwinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 281, 279, 280]
+    23700:
+      name: ozonesat
+      desc_code: 315001
+      gtst1t2key: ["AX"]
+      elemlist: []
+    23800:
+      name: mfsst
+      desc_code: 319000
+      gtst1t2key: ["SE"]
+      elemlist: []
+    23900:
+      name: airs_rr
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: []
+    24000:
+      name: airs_wf
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: [27, 195, 196, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 198, 199, 88, (339 sets of: 435, 437, 439), 389, 390, 391, 36, 197, (15 sets of: 437, 439)]
+    24100:
+      name: iasi_global
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 191, 199, 61, 36, 197, 198, 195, 196, (20 sets of: 437), 389, 206, 209, 206, 61, 436, 440, (10 sets of: 439), (10 sets of: 435, 435, 130), (314 sets of: 437), 194, 194, (3 sets of: 206), 335, 335]
+    24200:
+      name: iasi_local
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: []
+    24300:
+      name: ascat
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    24400:
+      name: ghrsst
+      desc_code: 319000
+      gtst1t2key: ["SE"]
+      elemlist: []
+    24500:
+      name: msgcsr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    24510:
+      name: msgasr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 335, 335, 335, 335, 335, 335, 335, 335, 335, 335, 335, 620, 621, 437, 438]
+    24520:
+      name: seviri
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 336, 335, 335, 335, 335, 335, 335, 335, 335, 335, 335, 336, 620, 621, 437, 438]
+    24600:
+      name: msgrad
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    24700:
+      name: airsms
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: []
+    24800:
+      name: windsat
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    24900:
+      name: cmawinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 367, 368]
+    25000:
+      name: amsr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 198, 199, (12 sets of: 436, 437), (4 sets of: 1, 2, 199), (8 sets of: 436, 437)]
+    25100:
+      name: airsl
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: []
+
+    25150:
+      name: scatwind_25150
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 340, 214, 344, 345, 337, 338, 164, 339, 341, 166, 53, 342, 343]
+    25160:
+      name: scatwind_25160
+      desc_code: 312016
+      gtst1t2key: ["SZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 169, 172, 175, 178, 181, 170, 173, 176, 179, 182, 171, 174, 177, 180, 183, 79]
+    25170:
+      name: scatwind_25170
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 214, 76, 164, 463, 75, 74, 53, 52, 343, 464]
+    25180:
+      name: scatwind_25180
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 350, 351, 352, 353, 355, 356, 357, 358, 52, 53, 358, 359, 360, 365]
+    25200:
+      name: imdwinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 93, 122, 14, 32, 55, 52, 53, 164]
+    25300:
+      name: iasi_hires
+      desc_code: 310008
+      gtst1t2key: ["IU"]
+      elemlist: []
+    25400:
+      name: meris
+      desc_code: 315005
+      gtst1t2key: ["AX"]
+      elemlist: []
+    25410:
+      name: sattcwv
+      desc_code: 315005
+      gtst1t2key: ["AX"]
+      elemlist: [3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 206, 437, 27]
+    25500:
+      name: ascathr
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    25600:
+      name: msg_aod
+      desc_code: 315005
+      gtst1t2key: ["AX"]
+      elemlist: []
+    25700:
+      name: esa_csr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    25800:
+      name: goes_csr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    25900:
+      name: kmawinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 369, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 477, 478, 479]
+    26000:
+      name: crimss
+      desc_code: 310010
+      gtst1t2key: ["IU"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 198, 195, 196, 198, 199, 36, 61, 209, 61, 436, 440, 206, (22 sets of: 437), 194, (399 sets of: 437), 335, 335]
+    26100:
+      name: crimsshr
+      desc_code: 310010
+      gtst1t2key: ["IU"]
+      elemlist: []
+    26200:
+      name: coms_csr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    26300:
+      name: jma_csr
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: []
+    26320:
+      name: ahi
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438]
+    26330:
+      name: goes_abi
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 437, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438, 438]
+    26400:
+      name: ukwinds
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 281, 279, 280]
+
+    26600:
+      name: sat_aod
+      desc_code: 315005
+      gtst1t2key: ["AX"]
+      elemlist: []
+    26700:
+      name: ascatco
+      desc_code: 312015
+      gtst1t2key: ["SZ"]
+      elemlist: []
+    26800:
+      name: insat3d_im
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 437, 437, 437, 437, 438, 438, 438, 438]
+    26900:
+      name: insat3d_sd
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, (18 sets of: 437), (18 sets of: 438)]
+    27000:
+      name: fy3_mws
+      desc_code: 310000
+      gtst1t2key: ["IU"]
+      elemlist: [27, 28, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 61, 36, 197, 196, 195, 198, 191, 199, (13 sets of: 437), (15 sets of: 437)]
+    27100:
+      name: stereomv
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 187, 93, 32, 52, 53, 192, 55, 194, 197, 199, 200, 201, 202, 203, 281, 279, 280]
+    27110:
+      name: gmihigh
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 28, 1, 2, 36, 191, 192, 193, 191, 192, 3, 4, 5, 6, 7, 8, 1, 2, 130, 131, 197, 198, 257, 258, 259, 260, 261, (4 sets of: 206, 435, 437)]
+    27200:
+      name: gmilow
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 28, 1, 2, 36, 191, 192, 193, 191, 192, 3, 4, 5, 6, 7, 8, 1, 2, 130, 131, 197, 198, 257, 258, 259, 260, 261, (9 sets of: 206, 435, 437)]
+    28100:
+      name: hloswind
+      desc_code: 312001
+      gtst1t2key: ["TZ"]
+      elemlist: [27, 3, 4, 5, 6, 7, 8, 1, 2, 36, 191, 88, 206, 198, 199, 123, 124, 206, 437, 438]
+    29000:
+      name: mwri
+      desc_code: 310000
+      gtst1t2key: ["IA"]
+      elemlist: [27, 28, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 61, 36, 197, 196, 195, 198, 191, 199, (10 sets of: 437)]
+
+  aircraft:
+    30100:
+      name: amdars
+      desc_code: 311005
+      gtst1t2key: ["IB", "UD"]
+      elemlist: [40, 30, 42, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 41, 58, 32, 52, 53, 123, 55, 364, 246, 262, 124]
+    30200:
+      name: aireps
+      desc_code: 311001
+      gtst1t2key: ["UA"]
+      elemlist: [30, 96, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 52, 53, 123, 55, 262, 97, 29]
+    30300:
+      name: tamdar
+      desc_code: 311009
+      gtst1t2key: ["IB", "UE"]
+      elemlist: [30, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 55, 52, 53, 246]
+    30400:
+      name: wisdom
+      desc_code: 311013
+      gtst1t2key: ["UA"]
+      elemlist: [30, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 58, 52, 53, 32, 55]
+    30500:
+      name: mode_s
+      desc_code: 311007
+      gtst1t2key: ["IB"]
+      elemlist: [1, 2, 3, 4, 5, 6, 7, 8, 29, 494, 30, 58, 496, 55, 52, 159, 160, 53, 257, 258, 259, 260, 261]
+
+  bogus:
+    40100:
+      name: tcbogus
+      desc_code: 314001
+      gtst1t2key: ["UX"]
+      elemlist: [3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 61, 105, 63, 46, 47]
+    40200:
+      name: bogus
+      desc_code: 314002
+      gtst1t2key: ["UX"]
+      elemlist: [3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 61, 105, 242, 46, 47, 45, 103, 59]
+
+  sonde:
+    50100:
+      name: temp
+      desc_code: 309052
+      gtst1t2key: ["IU"]
+      elemlist: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+    50101:
+      name: temp_ship
+      desc_code: 309051
+      gtst1t2key: ["IU"]
+      elemlist: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+    50102:
+      name: temp_mob
+      desc_code: 309050
+      gtst1t2key: ["IU"]
+      elemlist: [59, 60, 92, 30, 1, 2, 36, 80, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+    50200:
+      name: pilot
+      desc_code: 309053
+      gtst1t2key: ["IU"]
+      elemlist: [59, 60, 92, 30, 1, 2, 36, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+    50201:
+      name: pilot_ship
+      desc_code: 309054
+      gtst1t2key: ["IU"]
+      elemlist: [59, 60, 92, 30, 1, 2, 36, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 81, 82, 83, 84, 85, 88, 89, 90, 32, 91, 55, 56, 52, 53]
+    50300:
+      name: dropsonde
+      desc_code: 309052
+      gtst1t2key: ["IU"]
+      elemlist: []
+    50400:
+      name: windprofiler
+      desc_code: 309055
+      gtst1t2key: ["IU"]
+      elemlist: [60, 105, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 36, 88, 91, 159, 160, 208, 207]
+    50500:
+      name: sonde
+      desc_code: 309052
+      gtst1t2key: ["IU"]
+      elemlist: [60, 105, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 36, 88, 91, 159, 160, 208, 207]
+
+  ocean:
+    60100:
+      name: bathy
+      desc_code: 317002
+      gtst1t2key: ["OX"]
+      elemlist: []
+    60200:
+      name: tesac
+      desc_code: 317001
+      gtst1t2key: ["OX"]
+      elemlist: []
+    60300:
+      name: buoyprofile
+      desc_code: 317003
+      gtst1t2key: ["OX"]
+      elemlist: []
+
+

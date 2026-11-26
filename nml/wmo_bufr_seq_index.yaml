@@ -1,213 +1,1027 @@
-# WMO BUFR Table D Sequence Descriptors Mapping (Full Spectrum 00-63 Index with Table A Alignment)
-# Format: Descriptor_ID: Variable_Name / Observation_Type
+# WMO BUFR Table D Sequence Descriptors Mapping (Full Spectrum 00-63 Index)
+# Format: Descriptor_ID: {subtype_code, subtype_name, elemlist_key}
 
 sequence_descriptors:
-  # Category 00 [Matched Table A: Cat 0 - Surface data (land) / Table entries]
-  300001: TableEntries_Sequence_Base
+# Category 00 [Table B Class 01-09: 4-Digit Element Descriptors]
+  001008:
+    obstype: "metadata"
+    subtype_code: 1008
+    subtype_name: station_number
+    elemlist_key: elemlist_1008
+    t1t2: ["SZ"]
+  001019:
+    obstype: "metadata"
+    subtype_code: 1019
+    subtype_name: long_station_name
+    elemlist_key: elemlist_1019
+    t1t2: ["SZ"]
+  001110:
+    obstype: "metadata"
+    subtype_code: 1110
+    subtype_name: station_type
+    elemlist_key: elemlist_1110
+    t1t2: ["SZ"]
+  002080:
+    obstype: "metadata"
+    subtype_code: 2080
+    subtype_name: station_type
+    elemlist_key: elemlist_2080
+    t1t2: ["SZ"]
+  007004:
+    obstype: "element"
+    subtype_code: 7004
+    subtype_name: pressure_vertical_coord
+    elemlist_key: elemlist_7004
+    t1t2: ["IU", "US"]
+  007010:
+    obstype: "element"
+    subtype_code: 7010
+    subtype_name: pressure
+    elemlist_key: elemlist_7010
+    t1t2: ["SM", "IS"]
+  008009:
+    obstype: "metadata"
+    subtype_code: 8009
+    subtype_name: vertical_significance
+    elemlist_key: elemlist_8009
+    t1t2: ["SM", "IS"]
 
-  # Category 01 [Matched Table A: Cat 0 / 1 - Station Identification & Location]
-  301001: StationID
-  301002: StationName
-  301003: StationType
-  301004: StationElevation
-  301011: StationIdentification_BlockStation
-  301012: StationLocation_LatLonElev
-  301013: StationLocation_HighPrecision
-  301021: FixedSurfaceStation_Header
-  301050: Location_Header_Standard
-  301150: Metadata_StationHeaderBlock
+# Category 00 [Table B Class 10-13: 5-Digit Element Descriptors]
+  010007:
+    obstype: "element"
+    subtype_code: 10007
+    subtype_name: height
+    elemlist_key: 37
+    t1t2: ["IU", "US"]
+  011001:
+    obstype: "element"
+    subtype_code: 11001
+    subtype_name: wind_direction
+    elemlist_key: 52
+    t1t2: ["IU", "UG", "UP"]
+  011002:
+    obstype: "element"
+    subtype_code: 11002
+    subtype_name: wind_speed
+    elemlist_key: 53
+    t1t2: ["IU", "UG", "UP"]
+  011031:
+    obstype: "element"
+    subtype_code: 11031
+    subtype_name: maximum_wind_gust
+    elemlist_key: 349
+    t1t2: ["SM", "IS"]
+  011036:
+    obstype: "element"
+    subtype_code: 11036
+    subtype_name: wind_component
+    elemlist_key: 199,200,159,160
+    t1t2: ["SM", "IS"]
+  011100:
+    obstype: "element"
+    subtype_code: 11100
+    subtype_name: horizontal_visibility
+    elemlist_key: 63
+    t1t2: ["SM", "IS"]
+  012101:
+    obstype: "element"
+    subtype_code: 12101
+    subtype_name: dry_bulb_temperature
+    elemlist_key: 55
+    t1t2: ["IU", "US"]
+  013001:
+    obstype: "element"
+    subtype_code: 13001
+    subtype_name: specific_humidity
+    elemlist_key: 435
+    t1t2: ["IU", "US"]
+  013003:
+    obstype: "element"
+    subtype_code: 13003
+    subtype_name: relative_humidity
+    elemlist_key: 246
+    t1t2: ["IU", "US"]
+  020042:
+    obstype: "element"
+    subtype_code: 20042
+    subtype_name: cloud_amount
+    elemlist_key: 242
+    t1t2: ["SM", "IS"]
 
-  # Category 02 [Matched Table A: Cat 0 / 1 - Surface Data Common Elements]
-  302001: Surface_Common_Header
-  302002: Surface_Common_PressureTemp
+# Category 00 [Table C: Data Descriptor Operators - F=1 (Replication & Width Modifiers)]
+  101000:
+    obstype: "operator"
+    subtype_code: 101000
+    subtype_name: replication_operator
+    elemlist_key: 
+    t1t2: ["ZZ"]
+  102000:
+    obstype: "operator"
+    subtype_code: 102000
+    subtype_name: change_data_width
+    elemlist_key: 
+    t1t2: ["ZZ"]
+  103000:
+    obstype: "operator"
+    subtype_code: 103000
+    subtype_name: change_scale_factor
+    elemlist_key: 
+    t1t2: ["ZZ"]
 
-  # Category 03 [Matched Table A: Cat 2 - Vertical Soundings (Conventional)]
-  303001: Sounding_Common_Header
-  303002: Sounding_Common_Levels
+# Category 00 [Table C: Data Descriptor Operators]
+  208000:
+    obstype: "operator"
+    subtype_code: 208000
+    subtype_name: cancel_width_scale_change
+    elemlist_key: 
+    t1t2: ["ZZ"]
+  208040:
+    obstype: "operator"
+    subtype_code: 208040
+    subtype_name: change_width_scale_40
+    elemlist_key: 
+    t1t2: ["ZZ"]
 
-  # Category 04 [Matched Table A: Cat 3 / 5 / 12 - Satellite Observations]
-  304001: Satellite_Common_ObservationBlock
+  # Category 00 [Table A Cat 0: Surface data - land / Table entries]
+  300001:
+    obstype: "metadata"
+    subtype_code: 10000
+    subtype_name: table_entries
+    elemlist_key: 
+    t1t2: ["IX"]
 
-  # Category 05 [Matched Table A: Cat 13 - Hydrological Data]
-  305001: Hydrological_Common_Sequence
+  # Category 01 [Table A Cat 0/1: Location and identification sequences]
+  301001:
+    obstype: "metadata"
+    subtype_code: 10001
+    subtype_name: station_id
+    elemlist_key: 
+    t1t2: ["IX"]
+  301002:
+    obstype: "metadata"
+    subtype_code: 10002
+    subtype_name: station_name
+    elemlist_key: 
+    t1t2: ["IX"]
+  301011:
+    obstype: "metadata"
+    subtype_code: 10011
+    subtype_name: station_block
+    elemlist_key: 
+    t1t2: ["IX"]
+  301012:
+    obstype: "metadata"
+    subtype_code: 10012
+    subtype_name: station_latlon
+    elemlist_key: 
+    t1t2: ["IX"]
+  301013:
+    obstype: "metadata"
+    subtype_code: 10013
+    subtype_name: station_latlon_high_precision
+    elemlist_key: 
+    t1t2: ["IX"]
+  301021:
+    obstype: "metadata"
+    subtype_code: 10021
+    subtype_name: fixed_surface_header
+    elemlist_key: 
+    t1t2: ["IX"]
+  301050:
+    obstype: "metadata"
+    subtype_code: 10050
+    subtype_name: location_header_standard
+    elemlist_key: 
+    t1t2: ["IX"]
+  301150:
+    obstype: "metadata"
+    subtype_code: 10015
+    subtype_name: wigos_id
+    elemlist_key: 
+    t1t2: ["IX"]
 
-  # Category 06 [Matched Table A: Cat 31 - Oceanographic Data]
-  306001: Oceanographic_Common_Sequence
+  # Category 02 [Table A Cat 0/1: Surface common sequences]
+  302001:
+    obstype: "surface"
+    subtype_code: 10101
+    subtype_name: surface_header
+    elemlist_key: elemlist_10101
+    t1t2: ["IS"]
+  302002:
+    obstype: "surface"
+    subtype_code: 10102
+    subtype_name: surface_pres_temp
+    elemlist_key: elemlist_10102
+    t1t2: ["IS"]
 
-  # Category 07 [Matched Table A: Cat 0 - Surface Data (Land / SYNOP / METAR)]
-  307080: Surface_LNDSYB # SYNOP Land Report
-  307081: Surface_LNDSYB_Auto
-  307082: Surface_LNDSYB_Mob
-  307090: Surface_METAR
-  307096: Surface_SYNOP_SupplementaryInfo
+  # Category 03 [Table A Cat 2: Vertical soundings common sequences]
+  303001:
+    obstype: "sonde"
+    subtype_code: 50001
+    subtype_name: sounding_header
+    elemlist_key: elemlist_50001
+    t1t2: ["IU"]
+  303002:
+    obstype: "sonde"
+    subtype_code: 50002
+    subtype_name: sounding_levels
+    elemlist_key: elemlist_50002
+    t1t2: ["IU"]
 
-  # Category 08 [Matched Table A: Cat 1 - Surface Data (Sea / Ships / Buoys)]
-  308001: Surface_SHPSYN # Ship Report
-  308002: Surface_BUOY   # Drifting/Moored Buoy
-  308003: Surface_BUOY_Subsurface
-  308004: Surface_RIG
-  308005: Surface_PLATFORM
-  308009: Surface_CMAN
+  # Category 04 [Table A Cat 3: Satellite observations common sequences]
+  304001:
+    obstype: "satellite"
+    subtype_code: 70001
+    subtype_name: satellite_common
+    elemlist_key: elemlist_70001
+    t1t2: ["IA"]
 
-  # Category 09 [Matched Table A: Cat 2 - Vertical Soundings (TEMP / PILOT)]
-  309050: Sounding_TEMP_Land
-  309051: Sounding_TEMP_Ship
-  309052: Sounding_TEMP_Radiosonde
-  309053: Sounding_PILOT_UpperWind
-  309054: Sounding_PILOT_Ship
-  309055: Sounding_WindProfiler
+  # Category 05 [Table A Cat 13: Hydrological common sequences]
+  305001:
+    obstype: "hydro"
+    subtype_code: 60001
+    subtype_name: hydrological_common
+    elemlist_key: elemlist_60001
+    t1t2: ["IH"]
 
-  # Category 10 [Matched Table A: Cat 3 - Satellite Soundings / ATOVS / GNSS-RO]
-  310001: SatSounding_ATOVS
-  310002: SatSounding_TOVS
-  310008: SatSounding_AIRS_IASI
-  310010: SatSounding_CrIS
-  310070: SatSounding_GNSS_RO
+  # Category 06 [Table A Cat 31: Oceanographic common sequences]
+  306001:
+    obstype: "ocean"
+    subtype_code: 60201
+    subtype_name: oceanographic_common
+    elemlist_key: elemlist_60201
+    t1t2: ["IO"]
 
-  # Category 11 [Matched Table A: Cat 4 - Single Level Upper-Air (AIREP / AMDAR)]
-  311001: UpperAir_AIREP
-  311002: UpperAir_PIREP
-  311005: UpperAir_AMDAR
-  311009: UpperAir_ACARS
+  # Category 07 [Table A Cat 0: Surface report sequences - land]
+  307073:
+    obstype: "surface"
+    subtype_code: 10100
+    subtype_name: landsynop
+    elemlist_key: elemlist_10100
+    t1t2: ["IS"]
+  307079:
+    obstype: "surface"
+    subtype_code: 10105
+    subtype_name: coastal_synop
+    elemlist_key: elemlist_10105
+    t1t2: ["IS"]
+  307080:
+    obstype: "surface"
+    subtype_code: 10100
+    subtype_name: landsynop
+    elemlist_key: elemlist_10100
+    t1t2: ["IS"]
+  307081:
+    obstype: "surface"
+    subtype_code: 10100
+    subtype_name: landsynop
+    elemlist_key: elemlist_10100
+    t1t2: ["IS"]
+  307082:
+    obstype: "surface"
+    subtype_code: 10800
+    subtype_name: mobsynop
+    elemlist_key: elemlist_10800
+    t1t2: ["IS"]
+  307086:
+    obstype: "surface"
+    subtype_code: 10100
+    subtype_name: landsynop
+    elemlist_key: elemlist_10100
+    t1t2: ["IS"]
+  307090:
+    obstype: "surface"
+    subtype_code: 11100
+    subtype_name: metar
+    elemlist_key: elemlist_11100
+    t1t2: ["IS"]
+  307091:
+    obstype: "surface"
+    subtype_code: 11100
+    subtype_name: metar
+    elemlist_key: elemlist_11100
+    t1t2: ["IS"]
+  307092:
+    obstype: "surface"
+    subtype_code: 10800
+    subtype_name: mobsynop
+    elemlist_key: elemlist_10800
+    t1t2: ["IS"]
+  307096:
+    obstype: "surface"
+    subtype_code: 10100
+    subtype_name: landsynop
+    elemlist_key: elemlist_10100
+    t1t2: ["IS"]
 
-  # Category 12 [Matched Table A: Cat 5 - Single Level Upper-Air (Satellite Winds)]
-  312001: SatWind_AMV
-  312015: SatWind_Scatterometer_ASCAT
-  312020: SatWind_Altimeter_DualFreq
+  # Category 08 [Table A Cat 1: Surface report sequences - sea]
+  308001:
+    obstype: "surface"
+    subtype_code: 10200
+    subtype_name: shipsynop
+    elemlist_key: elemlist_10200
+    t1t2: ["IS"]
+  308002:
+    obstype: "surface"
+    subtype_code: 10300
+    subtype_name: buoy
+    elemlist_key: elemlist_10300
+    t1t2: ["IS"]
+  308003:
+    obstype: "surface"
+    subtype_code: 10300
+    subtype_name: buoy
+    elemlist_key: elemlist_10300
+    t1t2: ["IS"]
+  308004:
+    obstype: "surface"
+    subtype_code: 10400
+    subtype_name: rig
+    elemlist_key: elemlist_10400
+    t1t2: ["IS"]
+  308005:
+    obstype: "surface"
+    subtype_code: 10500
+    subtype_name: platform
+    elemlist_key: elemlist_10500
+    t1t2: ["IS"]
+  308008:
+    obstype: "surface"
+    subtype_code: 10300
+    subtype_name: wave_buoy
+    elemlist_key: elemlist_10300
+    t1t2: ["IS"]
+  308009:
+    obstype: "surface"
+    subtype_code: 10900
+    subtype_name: cman
+    elemlist_key: elemlist_10900
+    t1t2: ["IS"]
 
-  # Category 13 [Matched Table A: Unassigned / Image Metadata Common Block]
-  313001: Image_HeaderMetadata
-  313002: Image_CalibrationBlock
+  # Category 09 [Table A Cat 2: Vertical sounding sequences - conventional]
+  309050:
+    obstype: "sonde"
+    subtype_code: 50100
+    subtype_name: temp
+    elemlist_key: elemlist_50100
+    t1t2: ["IU"]
+  309051:
+    obstype: "sonde"
+    subtype_code: 50101
+    subtype_name: tempship
+    elemlist_key: elemlist_50101
+    t1t2: ["IU"]
+  309052:
+    obstype: "sonde"
+    subtype_code: 50102
+    subtype_name: radiosonde
+    elemlist_key: elemlist_50102
+    t1t2: ["II"]
+  309053:
+    obstype: "sonde"
+    subtype_code: 50200
+    subtype_name: pilot
+    elemlist_key: elemlist_50200
+    t1t2: ["II"]
+  309054:
+    obstype: "sonde"
+    subtype_code: 50201
+    subtype_name: pilotship
+    elemlist_key: elemlist_50201
+    t1t2: ["II"]
+  309055:
+    obstype: "sonde"
+    subtype_code: 50400
+    subtype_name: windprofiler
+    elemlist_key: elemlist_50400
+    t1t2: ["II"]
+  309056:
+    obstype: "sonde"
+    subtype_code: 50500
+    subtype_name: rass
+    elemlist_key: elemlist_50500
+    t1t2: ["II"]
 
-  # Category 14 [Matched Table A: Cat 14 - Warnings / Reserved]
-  314000: reserved_unassigned
+  # Category 10 [Table A Cat 3: Vertical sounding sequences - satellite]
+  310001:
+    obstype: "atovs"
+    subtype_code: 70101
+    subtype_name: satsound_atovs
+    elemlist_key: elemlist_70101
+    t1t2: ["IX"]
+  310002:
+    obstype: "tovs"
+    subtype_code: 70102
+    subtype_name: satsound_tovs
+    elemlist_key: elemlist_70102
+    t1t2: ["IX"]
+  310008:
+    obstype: "airsiasi"
+    subtype_code: 70108
+    subtype_name: satsound_airs_iasi
+    elemlist_key: elemlist_70108
+    t1t2: ["IX"]
+  310010:
+    obstype: "cris"
+    subtype_code: 70110
+    subtype_name: satsound_cris
+    elemlist_key: elemlist_70110
+    t1t2: ["IX"]
+  310011:
+    obstype: "atms"
+    subtype_code: 70111
+    subtype_name: satsound_atms
+    elemlist_key: elemlist_70111
+    t1t2: ["IX"]
+  310026:
+    obstype: "sonde"
+    subtype_code: 50100  # adjust code as appropriate
+    subtype_name: sonde_temp # or respective name
+    elemlist_key: elemlist_50100
+    t1t2: ["IU"]         # matching bulletin group if applicable
+  310070:
+    obstype: "gpsro"
+    subtype_code: 70170
+    subtype_name: satsound_gnss_ro
+    elemlist_key: elemlist_70170
+    t1t2: ["IX"]
 
-  # Category 15 [Matched Table A: Cat 31 - Oceanographic Data (TESAC / XBT)]
-  315001: Ocean_TESAC
-  315002: Ocean_Bathythermograph_XBT
-  315003: Ocean_ArgoProfileFloat
-  315005: Ocean_SeaLevel_TideGauge
+  # Category 11 [Table A Cat 4: Single level report sequences - conventional]
+  311001:
+    obstype: "aircraft"
+    subtype_code: 30200
+    subtype_name: aireps
+    elemlist_key: elemlist_30200
+    t1t2: ["IU", "AC"]
+  311002:
+    obstype: "aircraft"
+    subtype_code: 30200
+    subtype_name: pireps
+    elemlist_key: elemlist_30200
+    t1t2: ["IU", "IB"]
+  311004:
+    obstype: "aircraft"
+    subtype_code: 30200
+    subtype_name: flight_level
+    elemlist_key: elemlist_30200
+    t1t2: ["IU", "IB"]
+  311005:
+    obstype: "aircraft"
+    subtype_code: 30100
+    subtype_name: amdars
+    elemlist_key: elemlist_30100
+    t1t2: ["IU", "IB"]
+  311006:
+    obstype: "aircraft"
+    subtype_code: 30300
+    subtype_name: tamdar
+    elemlist_key: elemlist_30300
+    t1t2: ["IU", "IB"]
+  311007:
+    obstype: "aircraft"
+    subtype_code: 30500
+    subtype_name: mode_s
+    elemlist_key: elemlist_30500
+    t1t2: ["IU", "IB", "UE"]
+  311008:
+    obstype: "aircraft"
+    subtype_code: 30100
+    subtype_name: bufr_acars
+    elemlist_key: elemlist_30100
+    t1t2: ["IU", "IB", "UE"]
+  311009:
+    obstype: "aircraft"
+    subtype_code: 30100
+    subtype_name: acars
+    elemlist_key: elemlist_30100
+    t1t2: ["IU", "IB"]
+  311010:
+    obstype: "aircraft"
+    subtype_code: 30100
+    subtype_name: e_amdars
+    elemlist_key: elemlist_30100
+    t1t2: ["IU", "IB"]
+  311011:
+    obstype: "aircraft"
+    subtype_code: 30100
+    subtype_name: amdar_profile
+    elemlist_key: elemlist_30100
+    t1t2: ["IU", "AC"]
+  311012:
+    obstype: "aircraft"
+    subtype_code: 30300
+    subtype_name: tamdar
+    elemlist_key: elemlist_30300
+    t1t2: ["IU", "AC"]
+  311013:
+    obstype: "aircraft"
+    subtype_code: 30400
+    subtype_name: wisdom
+    elemlist_key: elemlist_30400
+    t1t2: ["IU", "IB"]
 
-  # Category 16 [Matched Table A: Cat 7 - Synoptic Features / Cyclones]
-  316001: Synoptic_TropicalCycloneTrack
-  316002: Synoptic_FrontalSystem
+  # Category 12 [Table A Cat 5: Single level report sequences - satellite]
+  312001:
+    obstype: "satwind"
+    subtype_code: 70201
+    subtype_name: satwind_amv
+    elemlist_key: elemlist_70201
+    t1t2: ["IX"]
+  312015:
+    obstype: "scatwind"
+    subtype_code: 70215
+    subtype_name: scatterometer_ascat
+    elemlist_key: elemlist_70215
+    t1t2: ["IX"]
+  312016:
+    obstype: "scatwind"
+    subtype_code: 70216
+    subtype_name: scatterometer_scatsat
+    elemlist_key: elemlist_70216
+    t1t2: ["IX"]
+  312020:
+    obstype: ""
+    subtype_code: 70220
+    subtype_name: altimeter
+    elemlist_key: elemlist_70220
+    t1t2: ["IX"]
 
-  # Category 17 [Matched Table A: Cat 31 - Oceanographic Data (Extended)]
-  317001: Ocean_TESAC
-  317002: Ocean_Bathythermograph_XBT
-  317003: Ocean_ArgoProfileFloat
-  317005: Ocean_SeaLevel_TideGauge
+  # Category 13 [Table A Cat 13: Image data common sequences]
+  313001:
+    obstype: "image"
+    subtype_code: 80001
+    subtype_name: image_header
+    elemlist_key: elemlist_80001
+    t1t2: ["IX"]
+  313002:
+    obstype: "image"
+    subtype_code: 80002
+    subtype_name: image_calibration
+    elemlist_key: elemlist_80002
+    t1t2: ["IX"]
+  313003:
+    obstype: "radar"
+    subtype_code: 80003
+    subtype_name: radar_reflectivity
+    elemlist_key: elemlist_80003
+    t1t2: ["IR"]
+  313004:
+    obstype: "radar"
+    subtype_code: 80004
+    subtype_name: radar_precip_accumulation
+    elemlist_key: elemlist_80004
+    t1t2: ["IR"]
 
-  # Category 18 [Matched Table A: Cat 10 - Radiological Data]
-  318001: Radiological_Release_Sequence
+  # Category 14 [Table A Cat 14: Reserved / Unassigned]
+  314000:
+    obstype: "bogus"
+    subtype_code: 40100
+    subtype_name: tcbogus
+    elemlist_key: elemlist_40100
+    t1t2: ["IX"]
+  314001:
+    obstype: "bogus"
+    subtype_code: 40100
+    subtype_name: tcbogus
+    elemlist_key: elemlist_40100
+    t1t2: ["IX"]
+  314002:
+    obstype: "bogus"
+    subtype_code: 40200
+    subtype_name: frontal_system
+    elemlist_key: elemlist_40200
+    t1t2: ["IX"]
+  314003:
+    obstype: "bogus"
+    subtype_code: 40200
+    subtype_name: extratropical_cyclone
+    elemlist_key: elemlist_40200
+    t1t2: ["IX"]
 
-  # Category 19 [Matched Table A: Cat 31 - Oceanographic Surface Reports]
-  319001: Ocean_SurfaceDriftBuoy
-  319002: Ocean_MooredOceanBuoy
+  # Category 15 [Table A Cat 31: Oceanographic report sequences]
+  315001:
+    obstype: "ozone"
+    subtype_code: 60200
+    subtype_name: ozone_profile
+    elemlist_key: elemlist_60200
+    t1t2: ["IO"]
+  315002:
+    obstype: "ozone"
+    subtype_code: 60202
+    subtype_name: total_ozone
+    elemlist_key: elemlist_60202
+    t1t2: ["IO"]
+  315005:
+    obstype: "aod"
+    subtype_code: 60205
+    subtype_name: aerosol_optical_depth
+    elemlist_key: elemlist_60205
+    t1t2: ["IO"]
+  315008:
+    obstype: "ghg"
+    subtype_code: 60208
+    subtype_name: greenhouse_gas
+    elemlist_key: elemlist_60208
+    t1t2: ["IO"]
 
-  # Category 20 [Matched Table A: Cat 13 / 20 - Hydrological / Status Information]
-  320001: Hydro_RiverStage_FlowRate
+  # Category 16 [Table A Cat 7: Synoptic feature sequences]
+  316001:
+    obstype: "dust"
+    subtype_code: 40201
+    subtype_name: volcanic_ash
+    elemlist_key: elemlist_40201
+    t1t2: ["IO"]
+  316002:
+    obstype: "dust"
+    subtype_code: 40202
+    subtype_name: chemical_nuclear_release
+    elemlist_key: elemlist_40202
+    t1t2: ["IO"]
 
-  # Category 21 [Matched Table A: Cat 6 - Radar Data]
-  321001: Radar_SiteHeader
-  321002: Radar_RadialWind
-  321003: Radar_Reflectivity
+  # Category 17 [Table A Cat 31: Oceanographic report sequences (extended)]
+  317001:
+    obstype: "tesac"
+    subtype_code: 60200
+    subtype_name: tesac
+    elemlist_key: elemlist_60200
+    t1t2: ["IO"]
+  317002:
+    obstype: "ocean"
+    subtype_code: 60202
+    subtype_name: xbt
+    elemlist_key: elemlist_60202
+    t1t2: ["IO"]
+  317003:
+    obstype: "ocean"
+    subtype_code: 60203
+    subtype_name: argo
+    elemlist_key: elemlist_60203
+    t1t2: ["IO"]
+  317005:
+    obstype: "ocean"
+    subtype_code: 60205
+    subtype_name: tidegauge
+    elemlist_key: elemlist_60205
+    t1t2: ["IO"]
 
-  # Category 22 [Matched Table A: Cat 8 - Physical / Chemical Constituents]
-  322001: Atmosphere_OzoneProfile
-  322002: Atmosphere_TotalColumnOzone
-  322005: Atmosphere_AerosolOpticalDepth
-  322008: Atmosphere_GreenhouseGas_CO2_CH4
+  # Category 18 [Table A Cat 10: Radiological report sequences]
+  318001:
+    obstype: ""
+    subtype_code: 90100
+    subtype_name: radiological
+    elemlist_key: elemlist_90100
+    t1t2: ["IO"]
 
-  # Category 23 [Matched Table A: Cat 15 - Agricultural Meteorological Data]
-  323001: Agromet_SoilMoisture_Temp
+  # Category 19 [Table A Cat 31: Oceanographic surface report sequences]
+  319001:
+    obstype: "ocean"
+    subtype_code: 60301
+    subtype_name: surface_drifter
+    elemlist_key: elemlist_60301
+    t1t2: ["IO"]
+  319002:
+    obstype: "ocean"
+    subtype_code: 60302
+    subtype_name: moored_buoy
+    elemlist_key: elemlist_60302
+    t1t2: ["IO"]
 
-  # Category 24 [Matched Table A: Cat 22 - Satellite Radar]
-  324000: reserved_unassigned
+  # Category 20 [Table A Cat 13 / 20: Hydrological / Hydrographic data]
+  320001:
+    obstype: "hydro"
+    subtype_code: 60010
+    subtype_name: river_stage
+    elemlist_key: elemlist_60010
+    t1t2: ["IO"]
 
-  # Category 25 [Matched Table A: Cat 23 - Satellite Lidar / Solar Radiation]
-  325001: Solar_Radiation
+  # Category 21 [Table A Cat 6: Radar report sequences]
+  321001:
+    obstype: "hydro"
+    subtype_code: 50501
+    subtype_name: rain_gauge
+    elemlist_key: elemlist_50501
+    t1t2: ["IO"]
+  321005:
+    obstype: "hydro"
+    subtype_code: 50505
+    subtype_name: snow_depth_profile
+    elemlist_key: elemlist_50505
+    t1t2: ["IO"]
 
-  # Category 26 [Matched Table A: Cat 24 - Satellite Scatterometry]
-  326000: reserved_unassigned
+  # Category 22 [Table A Cat 8: Chemical and aerosol sequences]
+  322001:
+    obstype: "climat"
+    subtype_code: 90201
+    subtype_name: climat_monthly_summary
+    elemlist_key: elemlist_90201
+    t1t2: ["IO"]
+  322002:
+    obstype: "climat"
+    subtype_code: 90202
+    subtype_name: climat_upper_air
+    elemlist_key: elemlist_90202
+    t1t2: ["IO"]
 
-  # Category 27 [Matched Table A: Cat 25 - Satellite Altimetry]
-  327000: reserved_unassigned
+  # Category 23 [Table A Cat 15: Agrometeorological data]
+  323001:
+    obstype: ""
+    subtype_code: 10601
+    subtype_name: soil_moisture_temp
+    elemlist_key: elemlist_10601
+    t1t2: ["IO"]
 
-  # Category 28 [Matched Table A: Cat 26 - Satellite Spectrometry / Air Quality]
-  328001: AirQuality_Monitoring_PM25_PM10
+  # Categories 24 to 34 [Table A Satellites / Unassigned Blocks]
+  324000:
+    obstype: ""
+    subtype_code: 79924
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79924
+    t1t2: ["IX"]
+  325001:
+    obstype: ""
+    subtype_code: 70301
+    subtype_name: solar_radiation
+    elemlist_key: elemlist_70301
+    t1t2: ["IX"]
+  326000:
+    obstype: ""
+    subtype_code: 79926
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79926
+    t1t2: ["IX"]
+  327001:
+    obstype: ""
+    subtype_code: 70250
+    subtype_name: satellite_image_header
+    elemlist_key: elemlist_70250
+    t1t2: ["IX"]
+  328001:
+    obstype: ""
+    subtype_code: 90301
+    subtype_name: air_quality_pm25_pm10
+    elemlist_key: elemlist_90301
+    t1t2: ["IX"]
+  329000:
+    obstype: ""
+    subtype_code: 79929
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79929
+    t1t2: ["IX"]
+  330000:
+    obstype: ""
+    subtype_code: 79930
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79930
+    t1t2: ["IX"]
+  331000:
+    obstype: ""
+    subtype_code: 79931
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79931
+    t1t2: ["IX"]
+  332000:
+    obstype: ""
+    subtype_code: 79932
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79932
+    t1t2: ["IX"]
+  333000:
+    obstype: ""
+    subtype_code: 79933
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79933
+    t1t2: ["IX"]
+  334000:
+    obstype: ""
+    subtype_code: 79934
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79934
+    t1t2: ["IX"]
 
-  # Category 29 [Matched Table A: Cat 27 - Satellite Gravity Measurement]
-  329000: reserved_unassigned
+  # Category 35 [Table A: Monitoring information]
+  335001:
+    obstype: ""
+    subtype_code: 99001
+    subtype_name: monitoring_qc
+    elemlist_key: elemlist_99001
+    t1t2: ["IX"]
 
-  # Category 30 [Matched Table A: Cat 28 - Satellite Precision Orbit]
-  330000: reserved_unassigned
+  # Categories 36 to 39 [Unassigned Blocks]
+  336000:
+    obstype: ""
+    subtype_code: 79936
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79936
+    t1t2: ["IX"]
+  337000:
+    obstype: ""
+    subtype_code: 79937
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79937
+    t1t2: ["IX"]
+  338001:
+    obstype: ""
+    subtype_code: 60401
+    subtype_name: marine_altimetry_sea_level
+    elemlist_key: elemlist_60401
+    t1t2: ["IX"]
+  339000:
+    obstype: ""
+    subtype_code: 79939
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79939
+    t1t2: ["IX"]
 
-  # Category 31 [Matched Table A: Cat 29 - Satellite Space Environment]
-  331000: reserved_unassigned
+  # Category 40 [Table A Cat 101: Additional satellite report sequences]
+  340001:
+    obstype: ""
+    subtype_code: 70401
+    subtype_name: sat_additional
+    elemlist_key: elemlist_70401
+    t1t2: ["IX"]
 
-  # Category 32 [Matched Table A: Cat 30 - Satellite Calibration Dataset]
-  332000: reserved_unassigned
+  # Categories 41 to 47 [Unassigned Blocks]
+  341000:
+    obstype: ""
+    subtype_code: 79941
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79941
+    t1t2: ["IX"]
+  342000:
+    obstype: ""
+    subtype_code: 79942
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79942
+    t1t2: ["IX"]
+  343000:
+    obstype: ""
+    subtype_code: 79943
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79943
+    t1t2: ["IX"]
+  344000:
+    obstype: ""
+    subtype_code: 79944
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79944
+    t1t2: ["IX"]
+  345000:
+    obstype: ""
+    subtype_code: 79945
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_75545
+    t1t2: ["IX"]
+  346000:
+    obstype: ""
+    subtype_code: 79946
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79946
+    t1t2: ["IX"]
+  347000:
+    obstype: ""
+    subtype_code: 79947
+    subtype_name: reserved_unassigned
+    elemlist_key: elemlist_79947
+    t1t2: ["IX"]
 
-  # Category 33 [Matched Table A: Unassigned]
-  333000: reserved_unassigned
+  # Categories 48 to 63 [Local / Regional implementation blocks]
+  348000:
+    obstype: ""
+    subtype_code: 89948
+    subtype_name: local_block_48
+    elemlist_key: elemlist_89948
+    t1t2: ["IX"]
+  349000:
+    obstype: ""
+    subtype_code: 89949
+    subtype_name: local_block_49
+    elemlist_key: elemlist_89949
+    t1t2: ["IX"]
+  350000:
+    obstype: ""
+    subtype_code: 89950
+    subtype_name: local_block_50
+    elemlist_key: elemlist_89950
+    t1t2: ["IX"]
+  351000:
+    obstype: ""
+    subtype_code: 89951
+    subtype_name: local_block_51
+    elemlist_key: elemlist_89951
+    t1t2: ["IX"]
+  352000:
+    obstype: ""
+    subtype_code: 89952
+    subtype_name: local_block_52
+    elemlist_key: elemlist_89952
+    t1t2: ["IX"]
+  353000:
+    obstype: ""
+    subtype_code: 89953
+    subtype_name: local_block_53
+    elemlist_key: elemlist_89953
+    t1t2: ["IX"]
+  354000:
+    obstype: ""
+    subtype_code: 89954
+    subtype_name: local_block_54
+    elemlist_key: elemlist_89954
+    t1t2: ["IX"]
+  355000:
+    obstype: ""
+    subtype_code: 89955
+    subtype_name: local_block_55
+    elemlist_key: elemlist_89955
+    t1t2: ["IX"]
+  356000:
+    obstype: ""
+    subtype_code: 89956
+    subtype_name: local_block_56
+    elemlist_key: elemlist_89956
+    t1t2: ["IX"]
+  357000:
+    obstype: ""
+    subtype_code: 89957
+    subtype_name: local_block_57
+    elemlist_key: elemlist_89957
+    t1t2: ["IX"]
+  358000:
+    obstype: ""
+    subtype_code: 89958
+    subtype_name: local_block_58
+    elemlist_key: elemlist_89958
+    t1t2: ["IX"]
+  359000:
+    obstype: ""
+    subtype_code: 89959
+    subtype_name: local_block_59
+    elemlist_key: elemlist_89959
+    t1t2: ["IX"]
+  360000:
+    obstype: ""
+    subtype_code: 89960
+    subtype_name: local_block_60
+    elemlist_key: elemlist_89960
+    t1t2: ["IX"]
+  361000:
+    obstype: ""
+    subtype_code: 89961
+    subtype_name: local_block_61
+    elemlist_key: elemlist_89961
+    t1t2: ["IX"]
+  362000:
+    obstype: ""
+    subtype_code: 89962
+    subtype_name: local_block_62
+    elemlist_key: elemlist_89962
+    t1t2: ["IX"]
+  363000:
+    obstype: ""
+    subtype_code: 89963
+    subtype_name: local_block_63
+    elemlist_key: elemlist_89963
+    t1t2: ["IX"]
 
-  # Category 34 [Matched Table A: Unassigned]
-  334000: reserved_unassigned
 
-  # Category 35 [Matched Table A: Unassigned / Monitoring Information]
-  335001: Monitoring_QualityControl_Metadata
+wmo_gts_t1t2key:
+  # Surface Observations
+  10000: ["IX", "SI"]
+  10100: ["IS", "SI", "SK", "SM", "SN", "TT"]
+  10200: ["SI", "SM", "SN", "TT"]
+  10300: ["IO", "SI", "SM", "SN", "SS", "TT"]
+  10400: ["SI", "SM", "SN", "TT"]
+  10500: ["SI", "SM", "SN", "TT"]
+  10800: ["SI", "SM", "SN", "TT"]
+  10900: ["SI", "SM", "SN", "TT"]
+  11100: ["FT", "SA", "SP", "TT", "WS", "WV"]
 
-  # Category 36 [Matched Table A: Unassigned]
-  336000: reserved_unassigned
+  # Upper-Air / Sonde Observations
+  50100: ["IU", "IN", "UA", "UE"]
+  50101: ["IU"]
+  50102: ["II"]
+  50200: ["UG", "UH"]
+  50201: ["II"]
+  50300: ["IU"]
+  50400: ["II", "SW"]
+  50500: ["II"]
 
-  # Category 37 [Matched Table A: Unassigned]
-  337000: reserved_unassigned
+  # Aircraft Observations
+  30100: ["NO", "IU", "IB"]
+  30200: ["AX", "IU", "AC"]
+  30201: ["IU", "IB"]
+  30203: ["IU", "IB"]
+  30500: ["NX", "IU", "IB"]
 
-  # Category 38 [Matched Table A: Unassigned]
-  338000: reserved_unassigned
+  # Satellite Observations
+  20000: ["SA", "IX"]
+  21000: ["SZ", "IX"]
+  70101: ["IX"]
+  70201: ["IX"]
 
-  # Category 39 [Matched Table A: Unassigned]
-  339000: reserved_unassigned
+wmo_obs_class_subtype:
+  surface:      [10000, 10100, 10200, 10300, 10400, 10500, 10800, 10900, 11100]
+  sonde:        [50100, 50101, 50102, 50200, 50201, 50300, 50400, 50500]
+  aircraft:     [30100, 30106, 30107, 30108, 30109, 30110, 30200, 30201, 30203, 30211, 30212]
+  satellite:    [20000, 21000, 70001, 70101, 70102, 70108, 70110, 70111, 70170, 70201, 70215, 70216, 70220]
+  ocean:        [60200, 60202, 60203, 60205, 60208, 60301, 60302]
 
-  # Category 40 [Matched Table A: Cat 101 - Additional Satellite Products]
-  340001: Sat_Additional_ProductSequence
-
-  # Category 41 [Matched Table A: Unassigned]
-  341000: reserved_unassigned
-
-  # Category 42 [Matched Table A: Unassigned]
-  342000: reserved_unassigned
-
-  # Category 43 [Matched Table A: Unassigned]
-  343000: reserved_unassigned
-
-  # Category 44 [Matched Table A: Unassigned]
-  344000: reserved_unassigned
-
-  # Category 45 [Matched Table A: Unassigned]
-  345000: reserved_unassigned
-
-  # Category 46 [Matched Table A: Unassigned]
-  346000: reserved_unassigned
-
-  # Category 47 [Matched Table A: Unassigned]
-  347000: reserved_unassigned
-
-  # Categories 48 to 63 [Matched Table A: Local / Regional Implementation Blocks]
-  348000: reserved_unassigned
-  349000: reserved_unassigned
-  350000: reserved_unassigned
-  351000: reserved_unassigned
-  352000: reserved_unassigned
-  353000: reserved_unassigned
-  354000: reserved_unassigned
-  355000: reserved_unassigned
-  356000: reserved_unassigned
-  357000: reserved_unassigned
-  358000: reserved_unassigned
-  359000: reserved_unassigned
-  360000: reserved_unassigned
-  361000: reserved_unassigned
-  362000: reserved_unassigned
-  363000: reserved_unassigned

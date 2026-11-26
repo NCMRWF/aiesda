@@ -1,18 +1,32 @@
 keys: information
-obsgroup: 
+obsgroup: 31
 obsname: scatwind
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [,] 
-elemcntlst: [,]
+gdasname: scatwind
+bufrmtyp:
+obsubtyplst: [25150, 25160, 25170, 25180]
+elemcntlst: [26, 29, 23, 27]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
 OBSTORE: Scatwind
-HDRFILE: 
+HDRFILE:
 longname: Scatterometer_Surface_Wind
 satinstsnsr: scatwind
-elemlist_:  
-brightnessTemperature: 
-metdbsubtype: 
-SatID: 
+elemlist_25150: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 340, 214, 344, 345, 337, 338, 164, 339, 341, 166, 53, 342, 343]
+elemlist_25160: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 169, 172, 175, 178, 181, 170, 173, 176, 179, 182, 171, 174, 177, 180, 183, 79]
+elemlist_25170: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 214, 76, 164, 463, 75, 74, 53, 52, 343, 464]
+elemlist_25180: [27, 3, 4, 5, 6, 7, 257, 258, 259, 260, 261, 1, 2, 350, 351, 352, 353, 355, 356, 357, 358, 52, 53, 358, 359, 360, 365]
+brightnessTemperature:
+metdbsubtype:
+SatID: [3, 206, 207, 208, 209, 210, 220, 221, 222, 223, 224, 225, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 270, 271, 272, 300, 310, 400, 500, 600, 700, 783, 784]
+
+# 25150: ASCAT Scatterometer (Scatwind_ASCAT.elements)
+# 25160: ESA UWI Scatterometer (Scatwind_ESAUWI.elements)
+# 25170: SeaWinds Scatterometer (Scatwind_SEAWINDS.elements)
+# 25180: WindSat Scatterometer (Scatwind_WINDSAT.elements)
+
+
+
+
+
+

@@ -35,10 +35,14 @@ sequence_descriptors:
   306001: Oceanographic_Common_Sequence
 
   # Category 07 [Matched Table A: Cat 0 - Surface Data (Land / SYNOP / METAR)]
+  307079: Surface_COASTAL_SYNOP # SYNOP Fixed Land / Coastal Station with Wave Blocks
   307080: Surface_LNDSYB # SYNOP Land Report
   307081: Surface_LNDSYB_Auto
   307082: Surface_LNDSYB_Mob
+  307086: Surface_LNDSYB # WIGOS Land Synop / RA VI
   307090: Surface_METAR
+  307091: Surface_METAR #
+  307092: Surface_LNDSYB_Auto  # Or Surface_SYNOP_Regional depending on your standard name 
   307096: Surface_SYNOP_SupplementaryInfo
 
   # Category 08 [Matched Table A: Cat 1 - Surface Data (Sea / Ships / Buoys)]

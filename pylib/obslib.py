@@ -18,7 +18,7 @@ OBSNML=os.environ.get('OBSNML',PKGHOME+"/nml")
 sys.path.append(OBSNML)
 
 import yaml
-import wmocode
+#import wmocode
 import obsdic
 import re
 import pandas
@@ -26,7 +26,11 @@ import numpy
 import struct
 import datetime
 import glob
-from itertools import chain
+import pathlib
+import types
+import itertools
+import wmodic
+
 NAN_VAL_INT=-32768
 NAN_VAL=-1.07374182e+09
 
@@ -47,6 +51,111 @@ def dic_print(dicid):
 def printall(array1):
 	with numpy.printoptions(threshold=numpy.inf):
 		print(array1)
+
+def print_multiline_status(lines, fcallrptfl=True):
+    # On updates after the first block, move cursor up by len(lines)
+    if callrptflg and len(lines) > 0:
+        sys.stdout.write(f"\033[{len(lines)}A")
+    for line in lines:
+        sys.stdout.write(f"\r{line}\033[K\n")
+    sys.stdout.flush()
+    callrptflg=True
+    return callrptflg
+
+def generate_bufr_infile_list(wrkdir, gtshome, obsname, fldrlst=None, tnode=None, pdy=None, cyc=None, offset=None):
+    """
+    Generates a list of BUFR file paths within a time window based on the given offset 
+    around PDY and CYC, writes them to 'infilelst' inside wrkdir, and sets BUFRFILE.
+    
+    Parameters:
+        pdy (str): Production date (e.g., '20261106')
+        cyc (str): Cycle hour (e.g., '00')
+        offset (int): Hour offset range (e.g., 3)
+        gtshome (str): Root GTS data directory path
+        t1t2str (str): Sub-directory or bulletin type pattern (e.g., 'IS')
+        wrkdir (str): Working/test output directory for 'infilelst'
+        
+    Returns:
+        str: Path to the generated 'infilelst' file
+    """
+    if offset is None:
+        offset="3"
+    # Define offset bounds using your logic
+    offsetmin = 0 - int(offset)
+    offsetmax = 1 + int(offset)
+    if tnode is None:
+        tnode=datetime.datetime.strptime(f"{pdy} {cyc}")
+
+    # Parse base date and cycle
+    base_dt = datetime.datetime.strptime(f"{pdy} {cyc}", "%Y%m%d %H")
+    all_files = []
+    if fldrlst is None:
+        fldrlst=wmodic.get_t1t2_list_by_obstype(obsname)
+        print(fldrlst)
+
+    # Loop through the time window
+    for fldrnam in fldrlst:
+        for offset_val in range(offsetmin, offsetmax):
+            target_dt = base_dt + datetime.timedelta(hours=offset_val)
+            day_str = target_dt.strftime("%Y%m%d")
+            tim_str = target_dt.strftime("%d%H")
+            #print(gtshome, day_str, fldrnam)        
+            # Construct pattern matching ${GTSHOME}/${DAY}/${T1T2}/*_${TIM}*.bul
+            pattern = os.path.join(gtshome, day_str, fldrnam, f"*_{tim_str}*.bul")
+            print("Checking pattern:", pattern) # Add this to debug
+            # Glob match and collect files
+            matched_files = glob.glob(pattern)
+            all_files.extend(matched_files)
+            # Sort and deduplicate files
+
+    all_files = sorted(list(set(all_files)))
+
+    # Ensure working directory exists and write paths to infilelst
+    os.makedirs(wrkdir, exist_ok=True)
+    infilelst_path = os.path.join(wrkdir, f"{obsname}_{pdy}_{cyc}_infilelist")
+    with open(infilelst_path, 'w', encoding='utf-8') as f:
+        for file_path in all_files:
+            f.write(f"{file_path}\n")
+    # Set environment variable equivalent
+    os.environ['BUFRFILE'] = infilelst_path
+    print(f"Generated file list with {len(all_files)} files at: {infilelst_path}")
+    infilepathlst=filelistsort(infilelst_path)
+    return infilepathlst
+
+
+def filelistsort(filelist_arg, slctstr=None):
+    filelst = []
+    
+    # Check if the argument is a valid text file listing paths
+    if filelist_arg and os.path.isfile(filelist_arg):
+        with open(filelist_arg, 'r', encoding='utf-8') as f:
+            for line in f:
+                path_str = line.strip()
+                if path_str and not path_str.startswith('#'):
+                    if slctstr is not None:
+                        path_str = os.path.join(path_str, slctstr)
+                    matched = glob.glob(path_str)
+                    if matched:
+                        filelst.extend(matched)
+                    else:
+                        filelst.append(path_str)
+    # If a directory was passed instead of a text file
+    elif filelist_arg and os.path.isdir(filelist_arg):
+        pattern = os.path.join(filelist_arg, slctstr if slctstr else "*")
+        filelst.extend(glob.glob(pattern))
+    # Otherwise, treat it as a direct glob pattern or path string
+    elif filelist_arg:
+        matched = glob.glob(filelist_arg)
+        if matched:
+        
+            filelst.extend(matched)
+        else:
+            filelst.append(filelist_arg)
+            
+    # Remove duplicates, sort, and map to pathlib.Path
+    filelst = sorted(list(set(filelst)))
+    return list(map(pathlib.Path, filelst))
+
 
 ########Golden key for binary write 20221027########################
 def binary_write(data,pos,obsfile,binwidth=8):
@@ -619,7 +728,7 @@ def get_date_info(data):
 
 def pandas_dtfmt(data,dtfmt,fldnamlst=None,fldtype=None):
     if fldtype is not None : 
-    	fldnamlst=list(chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
+    	fldnamlst=list(itertools.chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
     else :
     	fldtype = {"year":[],"month":[],"day":[],"hour":[],"minute":[],"second":[]}
     	if fldnamlst is None: fldnamlst = data.columns
@@ -641,7 +750,7 @@ def pandas_dtfmt(data,dtfmt,fldnamlst=None,fldtype=None):
     	if "Second" in fldnamlst : 
     		fldnam = "Second"
     		fldtype["second"].append(fldnam)
-    	fldnamlst=list(chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
+    	fldnamlst=list(itertools.chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
     for fldnam in fldnamlst:
     	if fldnam in fldtype["year"]:
     		data[fldnam]=pandas.to_datetime(data[fldnam], format=dtfmt).dt.year
@@ -1192,17 +1301,68 @@ def get_seq_indx(obstype=None, subtype=None, descriptors=None, wmo_seq_file=None
     return "Unknown_Sequence"
 
 
-
 def get_subtype_info_from_descriptor(descriptors):
-    print(descriptors)
-    obstype=get_wmo_obstype(descriptors=descriptors)
-    subtype=get_wmo_subtype(descriptors=descriptors)
+    print("Incoming descriptors:", descriptors)
+
+    # 1. Ensure descriptors is handled as a list of strings/ints
+    if isinstance(descriptors, (list, tuple, numpy.ndarray)):
+        desc_list = [str(d).strip() for d in descriptors]
+    else:
+        desc_list = [str(descriptors).strip()]
+    if not desc_list:
+        return None
+    # 2. Hunt for the primary Table D sequence (starts with '3')
+    # This automatically bypasses operators like '1010', '101000', etc.
+    lookup_desc = None
+    for d in desc_list:
+        d = d.replace('[', '').replace(']', '').strip()
+        if d.startswith('3') and not d.startswith('301'):
+            lookup_desc = int(d)
+            break
+
+    # Fallback if no '3'-series sequence is found in the array
+    if lookup_desc is None and desc_list:
+        lookup_desc = int(desc_list[0].replace('[', '').replace(']', '').strip())
+
+    if lookup_desc is None:
+        category_prefix = str(lookup_desc)[:3]
+        if category_prefix in ["307", "308"]:
+            # Unregistered surface sequences default to generic surface land synop
+            lookup_desc = "307000"
+        elif category_prefix in ["309", "310"]:
+            # Unregistered aircraft sequences default to generic aircraft
+            lookup_desc = "309000"
+
+    if lookup_desc is None:
+        raise ValueError(f"Could not extract any valid numeric descriptor from: {descriptors}")
+    else:
+        print(f"Extracted primary lookup sequence: {lookup_desc}")
+    ######################################################################################
+    #print(descriptors)
+    #if isinstance(descriptors, (list, tuple, numpy.ndarray)):
+    #    # Filter out anything starting with '301'
+    #    filtered_desc = [d for d in descriptors if not str(d).startswith('301')]
+    #    # Pick the first remaining valid report descriptor, or fall back to the last one
+    #    lookup_desc = [int(filtered_desc[0]) if filtered_desc else int(descriptors[-1])]
+    #else:
+    #    lookup_desc = [int(descriptors)]
+    ######################################################################################
+    obstype=get_wmo_obstype(descriptors=[lookup_desc])
+    subtype=get_wmo_subtype(descriptors=[lookup_desc])
     seqindx=get_seq_indx(obstype, subtype)
-    print(obstype, subtype, seqindx)
-    print(subtype)
+    #print(obstype, subtype, seqindx)
+    #print(subtype)
     # Retrieve tuple from wmocode dictionary
     info = wmocode.WMO_DESCRIPTOR_TO_SUBTYPE.get(seqindx)
-    print(info)
+    print(obstype,subtype,seqindx,info)
+    # Gracefully handle unregistered descriptor sequences
+    if info is None:
+        raise KeyError(
+            f"Descriptor sequence {seqindx} (Obstype: {obstype}, Subtype: {subtype}) "
+            "is not registered in WMO_DESCRIPTOR_TO_SUBTYPE dictionary."
+        )
+    else:
+        print(info)
     return {
         "obstype"   : obstype,
         "subtype"   : subtype,
@@ -1248,48 +1408,30 @@ def load_yaml_to_dic(yaml_filepath):
         print(f"Error reading YAML file {yaml_filepath}: {e}")
         return {}
 
-"""
-def panda_strip(x):
-    r =[]
-    for y in x:
-        if isinstance(y, str):
-            y = y.strip()
-        r.append(y)
-    return(pandas.Series(r))
+def readyaml(yaml_path):
+    """
+    Safely reads and parses a YAML configuration file.
+    Accepts either a plain string path or a pathlib.Path object.
+    """
+    path_obj = pathlib.Path(yaml_path)
+    with open(path_obj, "r", encoding="utf-8") as file_handle:
+        return yaml.safe_load(file_handle)
 
-def get_key_info(nmlfile,key="obsgroup"):
-    #print(nmlfile)
-    nmlinfo=pandas.read_csv(nmlfile, delimiter=':',engine='python')
-    nmlinfo=nmlinfo.apply(panda_strip)
-    print(nmlinfo)
-    if key in nmlinfo["keys"].values:
-        dicselect=nmlinfo.query("keys == @key")
-        #print(dicselect)
-        keyinfo=dicselect.iloc[:, 1]
-        #keyinfo=dicselect["information"]
-        #keyinfo=getattr(dicselect,"information")
-        #print(keyinfo)
-        keyinfo=keyinfo.values[0]
-    else:
-        print("Key '"+str(key)+"' not found")
-        print(nmlinfo["keys"].values)
-    return(keyinfo)
+def gts_file_path_info(infile):
+    """
+    Parses a GTS BUFR file path into a SimpleNamespace,
+    then returns it converted to a standard Python dictionary.
+    """
+    path_obj = pathlib.Path(infile)
+    info = types.SimpleNamespace()
+    info.datahome = path_obj.parents[2]
+    info.datestmp = path_obj.parents[1].name
+    info.wmoclass = path_obj.parent.name.upper()
+    info.filestem = path_obj.stem
+    info.filesufx = path_obj.suffix
+    # Convert SimpleNamespace to a standard dictionary on return
+    return vars(info)
 
-def getodbname(nmlfile,opsname):
-    with open(nmlfile, "r") as nml:
-        try:odbname = str(pandas.read_table(nml, skiprows=None, header=0).query("opsname == @opsname").odbname.values[0])
-        except:odbname=str(opsname)
-    return(odbname)
 
-def get_subtype_name(nmlfile,subtype):
-    with open(nmlfile, "r") as nml:
-        try:name = str(pandas.read_table(nml, skiprows=None, header=0).query("subtype == @subtype").obstypnam.values[0])
-        except:name=str(subtype)
-    return(name)
 
-def get_subtype_code(nmlfile,obstypnam):
-    with open(nmlfile, "r") as nml:
-        try:stypcode = int(pandas.read_table(nml, skiprows=None, header=0).query("obstypnam == @obstypnam").subtype.values[0])
-        except:stypcode=int(0)
-    return(stypcode)
-"""
+
