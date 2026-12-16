@@ -145,13 +145,12 @@ def get_bufr_descriptors(bufr_filepath):
                 except Exception:
                     descriptors = []
             eccodes.codes_release(ibufr)
+    print(descriptors)
     info=wmodic.get_subtype_info_from_descriptor(descriptors)
     if info is None:
         elist=wmodic.generate_elist(descriptors)
         print(elist)
     return info
-
-
 
 def wmo_gts_bufr_file_check(filepath):
     descriptors = None
@@ -187,31 +186,6 @@ def wmo_gts_bufr_file_check(filepath):
                     eccodes.codes_release(gid)
     return descriptors
 
-"""
-def wmo_gts_bufr_file_check(filepath):
-    descriptors=None
-    if os.path.getsize(filepath) == 0:
-        print(f"Skipping empty file: {filepath}")
-        return descriptors
-    with open(filepath, 'rb') as f:
-        while True:
-            try:
-                gid = eccodes.codes_bufr_new_from_file(f)
-                if gid is None:
-                    break
-                try:
-                    descriptors=eccodes.codes_get_array(gid, 'unexpandedDescriptors')
-                except Exception:
-                    descriptors = eccodes.codes_get_array(ibufr, "unexpandedDescriptorsArray")
-                if descriptors is not None and len(descriptors) > 0:
-                    return descriptors
-            except Exception as e:
-                print(f"Skipping malformed message in {filepath}: {e}")
-                break
-            finally:
-                eccodes.codes_release(gid)
-    return descriptors
-"""
 
 def get_ecbufr_elist(bufr_filepath,nmlfile=None,obsname=None):
     info = get_bufr_descriptors(bufr_filepath)
@@ -268,7 +242,7 @@ def rename_field(data):
     return data
 
 
-def get_ecbufr_fieldlist(bufr_filepath, elemlist=None, nmlfile=None, eleindxmaptbl=ECBUFRNML, subtyp=None, obsname=None):
+def get_ecbufr_fieldlist(bufr_filepath, elemlist=None, nmlfile=None, eleindxmaptbl=ECBUFRNML, subtyp=None, obsname=None, datasrc=None):
     print("indide get fieldlist function")
     #print(subtyp)
     if obsname is None:
@@ -456,7 +430,7 @@ def bufr_decode(input_file, nmlfile, eleindxmaptbl=ECBUFRNML, elemlist=None, sub
         return None
 
 
-def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None, offset=None, fldrlst=None, wrkdir=None, txtlstfile=None, eleindxmaptbl=None, elemlist=None, subtype=None, keyfieldlst=None, minval=-99999.99, maxval=99999.99, obsname=None, field=None):
+def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None, offset=None, datasrc=None, fldrlst=None, wrkdir=None, txtlstfile=None, eleindxmaptbl=None, elemlist=None, subtype=None, keyfieldlst=None, minval=-99999.99, maxval=99999.99, obsname=None, field=None):
     """
     Decodes multiple BUFR files matching a glob pattern, applies window filters, 
     and returns a combined pandas DataFrame.
@@ -468,7 +442,7 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None
     #print(obsname)
     #print(fldrlst)
     if txtlstfile is None:
-        filelist=obslib.generate_bufr_infile_list(wrkdir, bufr_filepath, obsname, fldrlst=fldrlst, tnode=Tnode, pdy=pdy, cyc=cyc, offset=offset)
+        filelist=obslib.generate_bufr_infile_list(wrkdir, bufr_filepath, obsname, datasrc=datasrc, fldrlst=fldrlst, tnode=Tnode, pdy=pdy, cyc=cyc, offset=offset)
     else:
         filelist=obslib.filelistsort(txtlstfile)
     #print(filelist)
@@ -489,11 +463,11 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None
                 fileinfodf.to_csv(output_csv, mode='a', header=write_header, index=False)
                 infiles.append(file1)
                 status_lines = [
-                        f"Obstype : {fileinfodf.obstype.values[0]}",
+                        f"Obstype   : {fileinfodf.obstype.values[0]}",
                         f"File count: {len(pandas.read_csv(output_csv))}",
-                        f"File    : {file1}",
+                        f"Last File : {file1}",
                         ]
-                callrptflg=print_multiline_status(status_lines, callrptflg=callrptflg)
+                callrptflg=obslib.print_multiline_status(status_lines, callrptflg=callrptflg)
                 #print(f"\rObstype {fileinfodf.obstype.values[0]} at {len(pandas.read_csv(output_csv))} is {file1}", end="", flush=True)
                 # Dynamic single-line update using \r
                 #print(f"\rTotal {len(pandas.read_csv(output_csv))} rows (excluding header) in file {os.path.basename(output_csv)}", end="", flush=True)
@@ -552,7 +526,3 @@ def bufr_decode_files(bufr_filepath, Tnode, slctstr, nmlfile, pdy=None, cyc=None
     data = obslib.reset_index(data)
     #print(data)
     return data
-
-
-
-

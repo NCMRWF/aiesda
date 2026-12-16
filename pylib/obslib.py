@@ -8,14 +8,27 @@ Created on Thu Jan 10 19:32:07 2019
 from __future__ import print_function
 import sys
 import os
-CURR_PATH=os.path.dirname(os.path.abspath(__file__))
-PKGHOME=os.path.dirname(CURR_PATH)
-OBSLIB=os.environ.get('OBSLIB',PKGHOME+"/pylib")
-sys.path.append(OBSLIB)
-OBSDIC=os.environ.get('OBSDIC',PKGHOME+"/pydic")
-sys.path.append(OBSDIC)
-OBSNML=os.environ.get('OBSNML',PKGHOME+"/nml")
-sys.path.append(OBSNML)
+
+
+CURR_PATH = os.path.dirname(os.path.abspath(__file__))
+PKGHOME = os.path.dirname(CURR_PATH)
+OBSLIBDIR = os.environ.get("OBSLIBDIR", os.path.join(PKGHOME, "pylib"))
+OBSDICDIR = os.environ.get("OBSDICDIR", os.path.join(PKGHOME, "pydic"))
+OBSNMLDIR = os.environ.get("OBSNMLDIR", os.path.join(PKGHOME, "nml"))
+
+for path in (OBSLIBDIR, OBSDICDIR, OBSNMLDIR):
+    if path not in sys.path:
+        sys.path.append(path)
+
+# Namelist Paths
+obs_nml = os.environ.get('obs_index_nml', os.path.join(OBSNMLDIR, "obs_index_nml"))
+odb_nml = os.environ.get('odb_index_nml', os.path.join(OBSNMLDIR, "odb_index_nml"))
+varno_nml = os.environ.get('odb_varno_nml', os.path.join(OBSNMLDIR, "odb_varno_nml"))
+subtype_nml = os.environ.get('obs_subtype_nml', os.path.join(OBSNMLDIR, "obs_subtype.nml"))
+ECBUFRNML = os.environ.get('ECBUFRNML', os.path.join(OBSNMLDIR, "ecbufr_fieldname.nml"))
+AAPP_NML = os.environ.get('AAPP_NML', os.path.join(OBSNMLDIR, "aapp_fieldname.nml"))
+WMO_CATLOG = os.environ.get('WMO_CATLOG', os.path.join(OBSNMLDIR, "wmo_gts_catalog.yaml"))
+GDASINFOYAML = os.environ.get('GDASINFOYAML', os.path.join(OBSNMLDIR, "gdas_info.yaml"))
 
 import yaml
 #import wmocode
@@ -52,7 +65,7 @@ def printall(array1):
 	with numpy.printoptions(threshold=numpy.inf):
 		print(array1)
 
-def print_multiline_status(lines, fcallrptfl=True):
+def print_multiline_status(lines, callrptflg=True):
     # On updates after the first block, move cursor up by len(lines)
     if callrptflg and len(lines) > 0:
         sys.stdout.write(f"\033[{len(lines)}A")
@@ -62,7 +75,7 @@ def print_multiline_status(lines, fcallrptfl=True):
     callrptflg=True
     return callrptflg
 
-def generate_bufr_infile_list(wrkdir, gtshome, obsname, fldrlst=None, tnode=None, pdy=None, cyc=None, offset=None):
+def generate_bufr_infile_list(wrkdir, obs_dir, obsname, datasrc=None, fldrlst=None, tnode=None, pdy=None, cyc=None, offset=None):
     """
     Generates a list of BUFR file paths within a time window based on the given offset 
     around PDY and CYC, writes them to 'infilelst' inside wrkdir, and sets BUFRFILE.
@@ -78,8 +91,10 @@ def generate_bufr_infile_list(wrkdir, gtshome, obsname, fldrlst=None, tnode=None
     Returns:
         str: Path to the generated 'infilelst' file
     """
+    if datasrc=="gdas":
+        offset=0
     if offset is None:
-        offset="3"
+        offset=3
     # Define offset bounds using your logic
     offsetmin = 0 - int(offset)
     offsetmax = 1 + int(offset)
@@ -94,14 +109,17 @@ def generate_bufr_infile_list(wrkdir, gtshome, obsname, fldrlst=None, tnode=None
         print(fldrlst)
 
     # Loop through the time window
-    for fldrnam in fldrlst:
+    for fldrnam in fldrlst.split():
         for offset_val in range(offsetmin, offsetmax):
             target_dt = base_dt + datetime.timedelta(hours=offset_val)
             day_str = target_dt.strftime("%Y%m%d")
             tim_str = target_dt.strftime("%d%H")
             #print(gtshome, day_str, fldrnam)        
             # Construct pattern matching ${GTSHOME}/${DAY}/${T1T2}/*_${TIM}*.bul
-            pattern = os.path.join(gtshome, day_str, fldrnam, f"*_{tim_str}*.bul")
+            if datasrc=="gts":
+                pattern = os.path.join(obs_dir, day_str, fldrnam, f"*_{tim_str}*.bul")
+            if datasrc=="gdas":
+                pattern = os.path.join(obs_dir, f"gdas.{day_str}", f"gdas1.t{cyc}z.{fldrnam}.*") 
             print("Checking pattern:", pattern) # Add this to debug
             # Glob match and collect files
             matched_files = glob.glob(pattern)
@@ -1395,19 +1413,6 @@ def get_sequence_name(descriptor_id, wmo_seq_file=None):
             return v
     return "Unknown_Sequence"
 
-def load_yaml_to_dic(yaml_filepath):
-    """
-    Safely loads the WMO BUFR sequence descriptor index YAML file.
-    """
-    try:
-        with open(yaml_filepath, 'r') as f:
-            data = yaml.safe_load(f)
-            # Return the dictionary under 'sequence_descriptors' key
-            return data.get('sequence_descriptors', {})
-    except Exception as e:
-        print(f"Error reading YAML file {yaml_filepath}: {e}")
-        return {}
-
 def readyaml(yaml_path):
     """
     Safely reads and parses a YAML configuration file.
@@ -1416,6 +1421,15 @@ def readyaml(yaml_path):
     path_obj = pathlib.Path(yaml_path)
     with open(path_obj, "r", encoding="utf-8") as file_handle:
         return yaml.safe_load(file_handle)
+
+def load_yaml_to_dic(yaml_path,dicname):
+    try:
+        info=readyaml(yaml_path)
+        dicinfo=info.get(dicname,{})
+    except Exception as e:
+        print(f"Error reading YAML file {yaml_path}: {e}")
+        dicinfo={}
+    return dicinfo
 
 def gts_file_path_info(infile):
     """
@@ -1432,6 +1446,22 @@ def gts_file_path_info(infile):
     # Convert SimpleNamespace to a standard dictionary on return
     return vars(info)
 
+def get_gdas_stream_info(stream, yaml_path=GDASINFOYAML):
+    gdasmeta = load_yaml_to_dic(yaml_path,"metadata")
+    streams = load_yaml_to_dic(yaml_path,"gdas_streams")
+    streamdic = streams.get(stream)
+    if not isinstance(streamdic,dic):
+        return None
 
+    elemlist_key = entry.get("elemlist_key")
+    if not elemlist_key:
+        subtype = entry.get("subtype")
+        if subtype is not None:
+            elemlist_key = f"elemlist_{int(subtype)}"
+    streaminfo=streamdic
+    streaminfo["elemlist_key"] = elemlist_key
+    streaminfo["file_pattern"] = gdasmeta.get("file_pattern")
+    streaminfo["skip_zero_byte"] = bool(gdasmeta.get("skip_zero_byte", True))
+    return streaminfo
 
 

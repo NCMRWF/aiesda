@@ -28,7 +28,7 @@ import sqlodb
 import codc
 import pyodc
 import ecbufr
-import obsmod
+import ncbufr
 import obslib
 import numpy
 
@@ -297,7 +297,7 @@ def read_and_verify_odb(odb_filepath):
 
 
 def convert_bufr_to_odb(
-    wrkdir, pdy, cyc, offset, gtshome, obsname=None, fldrlst=None, odb_filepath=None, nmlfile=None, txtlstfile=None, subtype=None, outfileprefix=None
+    wrkdir, pdy, cyc, offset, bufr_dir, datasrc="gts", obsname=None, fldrlst=None, odb_filepath=None, nmlfile=None, txtlstfile=None, subtype=None, outfileprefix=None
 ):
     print("inside main function call")
     """Converts BUFR surface observations to ODB format using ecCodes and pyodc."""
@@ -307,9 +307,8 @@ def convert_bufr_to_odb(
         )
 
     print(f"Using Namelist: {nmlfile}")
-    bufr_dir = gtshome
     bufr_pattern = ""
-    tnode = obsmod.pydate(obsmod.today())
+    tnode = obslib.pydate(obslib.today())
     #txtlstfile=os.path.join(wrkdir,"infilelst")
     # Before calling obsmod.py -> ecbufr_decode_files()
     if subtype is None:
@@ -336,7 +335,10 @@ def convert_bufr_to_odb(
     #if fldrlst is None:
     #    fldrlst=wmodic.get_t1t2_list_by_obstype(obsname)
     # 1. Clean the DataFrame first
-    decoded_data = obsmod.ecbufr_decode_files(bufr_dir, tnode, bufr_pattern, nmlfile, obsname, fldrlst=fldrlst, pdy=pdy, cyc=cyc, wrkdir=wrkdir, txtlstfile=txtlstfile, keyfieldlst=ecbufr_fldlst)
+    if datasrc == "gts":
+        decoded_data = ecbufr.bufr_decode_files(bufr_dir, tnode, bufr_pattern, nmlfile, obsname=obsname, datasrc=datasrc, fldrlst=fldrlst, pdy=pdy, cyc=cyc, wrkdir=wrkdir, txtlstfile=txtlstfile, keyfieldlst=ecbufr_fldlst)
+    if datasrc == "gdas":
+        decoded_data = ncbufr.bufr_decode_files(bufr_dir, tnode, bufr_pattern, nmlfile, obsname=obsname, datasrc=datasrc, fldrlst=fldrlst, pdy=pdy, cyc=cyc, wrkdir=wrkdir, txtlstfile=txtlstfile, keyfieldlst=ecbufr_fldlst)
     df=odbdfclean(decoded_data)
     # 2. Build the `types` dictionary AFTER cleaning, based on the final cleaned dtypes
     if df is None or (hasattr(df, "empty") and df.empty):

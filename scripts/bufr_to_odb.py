@@ -12,7 +12,7 @@ if OBSLIB not in sys.path:
 
 import ecbufr
 import obslib
-import obsmod
+#import obsmod
 import obscodc
 import numpy
 import pandas
@@ -22,23 +22,40 @@ import pyodc
 
 if __name__ == "__main__":
     obsname = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OBSTYPE")
-    pdy = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("PDY",obsmod.today())
-    cyc = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("CYC","00")
-    gtshome = sys.argv[4] if len(sys.argv) > 4 else os.environ.get("GTSHOME")
-    wrkdir = sys.argv[5] if len(sys.argv) > 5 else os.environ.get("WRKDIR")
-    offset = sys.argv[6] if len(sys.argv) > 6 else os.environ.get("OFFSETHR","3")
-    fldrlst = sys.argv[7] if len(sys.argv) > 7 else None
-    outfileprefix = sys.argv[8] if len(sys.argv) > 8 else None
+    pdy = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("PDY")   #,obsmod.today())
+    cyc = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("CYC")   #,"00")
+    offset = sys.argv[4] if len(sys.argv) > 4 else os.environ.get("OFFSETHR","3")
+
+    print(pdy,cyc)
+
+    datasrc = os.environ.get("DATASRC")
+    datastr = os.environ.get("DATASTR")
+    gdasdir = os.environ.get("GDASDIR")
+    gtshome = os.environ.get("GTSHOME")
+    wrkdir = os.environ.get("WRKDIR")
+    fldrlst = datastr
+    outfileprefix = None
 
 
     #bufr_filepath = os.getenv("BUFRFILE")
     odb_filepath = wrkdir
 
+    print(gdasdir)
     print(gtshome)
     print(wrkdir)
     print(odb_filepath)
 
-    if not obsname or not wrkdir or not gtshome:
+
+    OBS_DIRS = {
+        "gts": gtshome,
+        "gdas": gdasdir,
+    }
+
+    obs_dir = OBS_DIRS.get(datasrc)
+    if obs_dir is None:
+        raise ValueError(f"Unsupported datasrc: {datasrc!r}")
+
+    if not obsname or not wrkdir or not obs_dir:
         print(
             "Error: OBSTYPE, WRKDIR and GTSHOME environment variables are essential."
         )
@@ -52,7 +69,7 @@ if __name__ == "__main__":
     # 2. Main Execution (BUFR -> ODB Conversion)
     print("insise main script")
     generated_odb = obscodc.convert_bufr_to_odb(
-        wrkdir, pdy, cyc, offset, gtshome, obsname=obsname, fldrlst=fldrlst, odb_filepath=odb_filepath, outfileprefix=outfileprefix
+        wrkdir, pdy, cyc, offset, obs_dir, datasrc=datasrc, obsname=obsname, fldrlst=fldrlst, odb_filepath=odb_filepath, outfileprefix=outfileprefix
     )
     # 3. Read back generated ODB file for verification
     if generated_odb:

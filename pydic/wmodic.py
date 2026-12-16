@@ -20,7 +20,7 @@ wmo_seq_file=os.path.join(OBSNML,"wmo_bufr_seq_index.yaml")
 
 def generate_elist(descriptors):
     print(f"Extracted descriptors: {descriptors}")
-    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file)
+    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file,"sequence_descriptors")
     if hasattr(descriptors, "__iter__") and not isinstance(descriptors, (str, bytes)):
         desc_list = [int(d) for d in descriptors]
         elist = []
@@ -45,7 +45,7 @@ def get_subtype_info_from_descriptor(descriptors):
     #elif not wmo_seq_file.endswith(".yaml") and not wmo_seq_file.endswith(".yml"):
     #    wmo_seq_file = f"{wmo_seq_file}.yaml"
 
-    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file)
+    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file,"sequence_descriptors")
 
     if hasattr(descriptors, "__iter__") and not isinstance(descriptors, (str, bytes)):
         desc_list = [int(d) for d in descriptors]
@@ -113,7 +113,7 @@ def get_t1t2_list_by_obstype(target_obstype):
     #with open(yaml_path, "r") as f:
     #    config = yaml.safe_load(f)
 
-    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file)
+    seq_dict = obslib.load_yaml_to_dic(wmo_seq_file,"sequence_descriptors")
     t1t2_set = set()
 
     target_lower = str(target_obstype).strip().lower()

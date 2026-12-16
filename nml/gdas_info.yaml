@@ -1,0 +1,211 @@
+# GDAS BUFR stream mapping for AIESDA ingestion
+# File pattern: gdas1.<cyc>.<stream>.<tm>.bufr_d (e.g., gdas1.t00z.aircft.tm00.bufr_d)
+
+metadata:
+  source_system: "GDAS"
+  file_pattern: "gdas1.{cyc}.{stream}.{tm}.bufr_d"
+  skip_zero_byte: true
+  notes: >
+    Verify numeric subtype codes and elemlist_<subtype> keys against your local
+    NCEP BUFR table / AIESDA namelist or YAML definitions before production runs.
+
+gdas_streams:
+  # Aircraft streams
+  aircar:
+    obstype: "aircraft"
+    subtype: 30110
+    subtype_name: "aircar_mdcrs"
+    elemlist_key: "elemlist_30110"
+    namelist_ref: "keys_aircraft.nml"
+    ingest: true
+
+  aircft:
+    obstype: "aircraft"
+    subtype: 30211
+    subtype_name: "aircft_airep_amdar"
+    elemlist_key: "elemlist_30211"
+    namelist_ref: "keys_aircraft.nml"
+    ingest: true
+
+  # Upper-air / Sounding / Profile streams
+  adpupa:
+    obstype: "sonde"
+    subtype: 20000
+    subtype_name: "upper_air_raob"
+    elemlist_key: "elemlist_20000"
+    namelist_ref: "keys_sonde.nml"
+    ingest: true
+
+  adpupb:
+    obstype: "sonde"
+    subtype: 20001
+    subtype_name: "upper_air_dropsonde_hi"
+    elemlist_key: "elemlist_20001"
+    namelist_ref: "keys_sonde.nml"
+    ingest: true
+
+  proflr:
+    obstype: "upper_air"
+    subtype: 20100
+    subtype_name: "wind_profiler"
+    elemlist_key: "elemlist_20100"
+    namelist_ref: "keys_hloswind.nml"
+    ingest: true
+
+  vadwnd:
+    obstype: "upper_air"
+    subtype: 20101
+    subtype_name: "vad_winds"
+    elemlist_key: "elemlist_20101"
+    namelist_ref: "keys_hloswind.nml"
+    ingest: true
+
+  gpsro:
+    obstype: "gpsro"
+    subtype: 20200
+    subtype_name: "gnss_radio_occultation"
+    elemlist_key: "elemlist_20200"
+    namelist_ref: "keys_gpsro.nml"
+    ingest: true
+
+  # Surface & Marine streams
+  adpsfc:
+    obstype: "surface"
+    subtype: 10000
+    subtype_name: "surface_land_synop_metar"
+    elemlist_key: "elemlist_10000"
+    namelist_ref: "keys_surface.nml"
+    ingest: true
+
+  bufsfc:
+    obstype: "surface"
+    subtype: 10001
+    subtype_name: "bufr_surface_land"
+    elemlist_key: "elemlist_10001"
+    namelist_ref: "keys_surface.nml"
+    ingest: true
+
+  sfcshp:
+    obstype: "surface"
+    subtype: 10100
+    subtype_name: "surface_ship_marine"
+    elemlist_key: "elemlist_10100"
+    namelist_ref: "keys_surface.nml"
+    ingest: true
+
+  bufshp:
+    obstype: "surface"
+    subtype: 10101
+    subtype_name: "bufr_ship_marine"
+    elemlist_key: "elemlist_10101"
+    namelist_ref: "keys_surface.nml"
+    ingest: true
+
+  gpsipw:
+    obstype: "surface"
+    subtype: 10200
+    subtype_name: "ground_gps_ipw"
+    elemlist_key: "elemlist_10200"
+    namelist_ref: "keys_grndgps.nml"
+    ingest: true
+
+  # Satellite Winds & Scatterometers
+  satwnd:
+    obstype: "satwind"
+    subtype: 31000
+    subtype_name: "atmospheric_motion_vectors"
+    elemlist_key: "elemlist_31000"
+    namelist_ref: "keys_satwind.nml"
+    ingest: true
+
+  ascatt:
+    obstype: "scatwind"
+    subtype: 31100
+    subtype_name: "ascat_winds"
+    elemlist_key: "elemlist_31100"
+    namelist_ref: "keys_scatwind.nml"
+    ingest: true
+
+  ascatw:
+    obstype: "scatwind"
+    subtype: 31101
+    subtype_name: "ascat_window_winds"
+    elemlist_key: "elemlist_31101"
+    namelist_ref: "keys_scatwind.nml"
+    ingest: true
+
+  oscatw:
+    obstype: "scatwind"
+    subtype: 31102
+    subtype_name: "oceansat_scatterometer_winds"
+    elemlist_key: "elemlist_31102"
+    namelist_ref: "keys_scatwind.nml"
+    ingest: true
+
+  # Satellite Sounders, Imagers & Radiances
+  atms:
+    obstype: "satellite"
+    subtype: 32000
+    subtype_name: "atms_radiance"
+    elemlist_key: "elemlist_32000"
+    namelist_ref: "keys_atms.nml"
+    ingest: true
+
+  mtiasi:
+    obstype: "satellite"
+    subtype: 32100
+    subtype_name: "iasi_radiance"
+    elemlist_key: "elemlist_32100"
+    namelist_ref: "keys_iasi.nml"
+    ingest: true
+
+  crisf4:
+    obstype: "satellite"
+    subtype: 32200
+    subtype_name: "cris_full_spectral_radiance"
+    elemlist_key: "elemlist_32200"
+    namelist_ref: "keys_cris.nml"
+    ingest: true
+
+  abi:
+    obstype: "satellite"
+    subtype: 32300
+    subtype_name: "goes_abi_radiance"
+    elemlist_key: "elemlist_32300"
+    namelist_ref: "keys_goesabi.nml"
+    ingest: true
+
+  ahi:
+    obstype: "satellite"
+    subtype: 32400
+    subtype_name: "himawari_ahi_radiance"
+    elemlist_key: "elemlist_32400"
+    namelist_ref: "keys_ahi.nml"
+    ingest: true
+
+  ssmisu:
+    obstype: "satellite"
+    subtype: 32500
+    subtype_name: "ssmis_radiance"
+    elemlist_key: "elemlist_32500"
+    namelist_ref: "keys_ssmis.nml"
+    ingest: true
+
+  gmi1cr:
+    obstype: "satellite"
+    subtype: 32600
+    subtype_name: "gmi_1cr_radiance"
+    elemlist_key: "elemlist_32600"
+    namelist_ref: "keys_gmilow.nml"
+    ingest: true
+
+  # Radar
+  nexrad:
+    obstype: "radar"
+    subtype: 40000
+    subtype_name: "nexrad_radial_wind"
+    elemlist_key: "elemlist_40000"
+    namelist_ref: "keys_monitor.nml"
+    ingest: false
+
+

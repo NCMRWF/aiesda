@@ -523,27 +523,27 @@ sequence_descriptors:
   # Category 12 [Table A Cat 5: Single level report sequences - satellite]
   312001:
     obstype: "satwind"
-    subtype_code: 70201
+    subtype_code: 21000
     subtype_name: satwind_amv
-    elemlist_key: elemlist_70201
+    elemlist_key: elemlist_21000
     t1t2: ["IX"]
   312015:
     obstype: "scatwind"
-    subtype_code: 70215
+    subtype_code: 24300
     subtype_name: scatterometer_ascat
-    elemlist_key: elemlist_70215
+    elemlist_key: elemlist_24300
     t1t2: ["IX"]
   312016:
     obstype: "scatwind"
-    subtype_code: 70216
+    subtype_code: 20300
     subtype_name: scatterometer_scatsat
-    elemlist_key: elemlist_70216
+    elemlist_key: elemlist_20300
     t1t2: ["IX"]
   312020:
-    obstype: ""
-    subtype_code: 70220
+    obstype: "ocean"
+    subtype_code: 60000
     subtype_name: altimeter
-    elemlist_key: elemlist_70220
+    elemlist_key: elemlist_60000
     t1t2: ["IX"]
 
   # Category 13 [Table A Cat 13: Image data common sequences]

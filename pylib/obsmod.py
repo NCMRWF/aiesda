@@ -27,7 +27,7 @@ import obsdic
 #import obstore
 import fixheader
 import ecbufr
-#import ncbufr
+import ncbufr
 #import varobs
 #import varcx
 #import fsoi
@@ -76,10 +76,10 @@ def DataFrame():
 def reset_index(data):
 	return(obslib.reset_index(data))
 
-def ecbufr_decode_files(inpath,Tnode,slctstr,nmlfile,obsname=None,fldrlst=None,pdy=None,cyc=None,wrkdir=None,txtlstfile=None,eleindxmaptbl=None,elemlist=None,subtype=None,keyfieldlst=None):
-	return(ecbufr.bufr_decode_files(inpath,Tnode,slctstr,nmlfile,obsname=obsname,fldrlst=fldrlst,pdy=pdy,cyc=cyc,wrkdir=wrkdir,txtlstfile=txtlstfile,eleindxmaptbl=eleindxmaptbl,elemlist=elemlist,subtype=subtype,keyfieldlst=keyfieldlst))
+def ecbufr_decode_files(inpath,Tnode,slctstr,nmlfile,obsname=None,datasrc=None, fldrlst=None,pdy=None,cyc=None,wrkdir=None,txtlstfile=None,eleindxmaptbl=None,elemlist=None,subtype=None,keyfieldlst=None):
+	return(ecbufr.bufr_decode_files(inpath,Tnode,slctstr,nmlfile,obsname=obsname,datasrc=datasrc,fldrlst=fldrlst,pdy=pdy,cyc=cyc,wrkdir=wrkdir,txtlstfile=txtlstfile,eleindxmaptbl=eleindxmaptbl,elemlist=elemlist,subtype=subtype,keyfieldlst=keyfieldlst))
 
-def ncbufr_decode_files(inpath,Tnode,slctstr,nmlfile):
+def ncbufr_decode_files(inpath,Tnode,slctstr,nmlfile,obsname=None,datasrc=None,fldrlst=None,pdy=None,cyc=None,wrkdir=None,txtlstfile=None,eleindxmaptbl=None,elemlist=None,subtype=None,keyfieldlst=None):
 	return(ncbufr.bufr_decode_files(inpath,Tnode,slctstr,nmlfile))
 
 def ncbufr_test_read(slctstr,txtfile=None,field=None):
