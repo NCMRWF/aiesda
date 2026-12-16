@@ -1,4 +1,24 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Wed Dec 16 12:18:39 2026
+
+@author: gibies
+"""
+
+import sys
+import os
+
+CURR_PATH = os.path.dirname(os.path.abspath(__file__))
+PKGHOME = os.path.dirname(CURR_PATH)
+OBSLIBDIR = os.environ.get("OBSLIBDIR", os.path.join(PKGHOME, "pylib"))
+OBSDICDIR = os.environ.get("OBSDICDIR", os.path.join(PKGHOME, "pydic"))
+OBSNMLDIR = os.environ.get("OBSNMLDIR", os.path.join(PKGHOME, "nml"))
+
+for path in (OBSLIBDIR, OBSDICDIR, OBSNMLDIR):
+    if path not in sys.path:
+        sys.path.append(path)
+
 """Reusable building-block functions for offline AI-Agentic modules in AIESDA."""
 
 import datetime
