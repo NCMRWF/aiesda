@@ -19,12 +19,11 @@ for path in (OBSLIBDIR, OBSDICDIR, OBSNMLDIR):
     if path not in sys.path:
         sys.path.append(path)
 
-import agentkit
 import chatagent
 """CLI runner in jobs/ for the AIESDA agent using only loganalkit."""
 
-def main(argv: agentkit.typing.Optional[agentkit.typing.List[str]] = None) -> None:
-    args = agentkit.parse_args(agentkit.sys.argv[1:] if argv is None else argv)
+def main(argv: chatagent.typing.Optional[chatagent.typing.List[str]] = None) -> None:
+    args = chatagent.parse_args(chatagent.sys.argv[1:] if argv is None else argv)
     agent = chatagent.AIESDAChatAgent(
         ollama_base_url=args.ollama_url,
         model=args.model,
@@ -35,7 +34,7 @@ def main(argv: agentkit.typing.Optional[agentkit.typing.List[str]] = None) -> No
     if args.prompt:
         print(agent.chat(args.prompt))
     else:
-        agentkit.run_interactive_loop(agent)
+        chatagent.run_interactive_loop(agent)
 
 
 

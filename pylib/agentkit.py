@@ -22,7 +22,6 @@ for path in (OBSLIBDIR, OBSDICDIR, OBSNMLDIR):
 """Reusable building-block functions for offline AI-Agentic modules in AIESDA."""
 
 import argparse
-import chatagent
 import datetime
 import getpass
 import json
@@ -34,10 +33,12 @@ import urllib
 import urllib.error
 import urllib.request
 
+
 DATE_TOKEN_RE = re.compile(r"\b(\d{8})\b")
 SLASH_ENTRY_RE = re.compile(r"^\s*(\d{8})/([^\s:\[]+)(?:\s+\[([^\]]+)\])?(?::\s*(.*))?$")
 PATH_DATE_RE = re.compile(r"/(\d{8})/([^/]+)/([^/\s]+)\s*$")
 MODULE_PATH_RE = re.compile(r"/[^ :\"]+")
+_AUTHOR_LINE_RE = re.compile(r"^\s*(?:#\s*)?@author\s*:", re.IGNORECASE)
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are an internal technical assistant for AIESDA "
@@ -61,6 +62,8 @@ LOG_ISSUE_KEYWORDS = (
     "short",
     "partial",
 )
+
+
 
 HELP_TEXT = (
     "Available commands:\n"
@@ -178,10 +181,6 @@ KNOWN_EXTENSIONS = {
     *BINARY_EXTENSIONS,
 }
 
-_NON_EXT_QUALIFIERS = {
-    "all", "any", "some", "these", "those", "more", "other", "new", "old",
-    "text", "data", "input", "output", "temp", "tmp", "test", "tests",
-}
 
 LANGUAGE_MATCHERS = [
     (re.compile(r"\bpython\b"), PYTHON_EXTENSIONS),
@@ -195,6 +194,117 @@ LANGUAGE_MATCHERS = [
     (re.compile(r"\bsql\b"), SQL_EXTENSIONS),
 ]
 
+_NON_EXT_QUALIFIERS = {
+    "all", "any", "some", "these", "those", "more", "other", "new", "old",
+    "text", "data", "input", "output", "temp", "tmp", "test", "tests",
+    "the", "a", "an", "each", "every", "this", "that", "which", "what",
+    "my", "your", "our", "its", "their", "same", "such", "no", "not",
+}
+
+_CONTENT_SEARCH_RE = re.compile(
+    r"\b(?:"
+    r"explicit(?:e|ly)?\s+mention(?:ed|s|ing)?|"
+    r"mention(?:ed|s|ing)?|"
+    r"check\s+(?:whether|if)|"
+    r"contains?|contain|grep|search\s+for|look\s+for|find\s+text|occurrences?|appears?|appear"
+    r")\b"
+)
+
+CONTENT_SEARCH_RE = re.compile(
+    r"\b(?:"
+    r"explicit(?:e|ly)?\s+mention(?:ed|s|ing)?|"
+    r"mention(?:ed|s|ing)?|"
+    r"check\s+(?:whether|if)|"
+    r"contains?|contain|grep|search\s+for|look\s+for|find\s+text|occurrences?|appears?|appear"
+    r")\b"
+)
+
+SEARCH_TERM_PATTERNS = [
+    re.compile(r"\bwhether\s+([a-z0-9_.-]+)\s+(?:is|are|was|were)\b"),
+    re.compile(
+        r"\b(?:contains?|contain|grep|search\s+for|look\s+for|mention(?:ed|s)?)\s+['\"]?([a-z0-9_.-]+)['\"]?"
+    ),
+]
+
+
+BINARY_SKIP_EXTENSIONS = {
+    # Bytecode, compiled objects, libraries & executables
+    ".pyc", ".pyo", ".pyd", ".so", ".dylib", ".dll", ".a", ".lib",
+    ".o", ".obj", ".exe", ".exec", ".bin", ".out", ".elf", ".app",
+    # Archives & compressed bundles
+    ".tar", ".gz", ".tgz", ".bz2", ".xz", ".zst", ".zip", ".7z", ".rar",
+    # Media, office & scientific/observation binary formats
+    ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp",
+    ".mp3", ".wav", ".flac", ".ogg", ".mp4", ".mkv", ".avi", ".mov",
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+    ".nc", ".nc3", ".nc4", ".h5", ".hd5", ".hdf", ".hdf5",
+    ".buf", ".bufr", ".prepbufr", ".grb", ".grb2", ".grib", ".grib2",
+    ".rgb",
+}
+
+
+def _is_likely_binary(path: pathlib.Path, probe_bytes: int = 1024) -> bool:
+    if path.suffix.lower() in BINARY_SKIP_EXTENSIONS:
+        return True
+    try:
+        with path.open("rb") as fh:
+            chunk = fh.read(probe_bytes)
+        return b"\x00" in chunk
+    except OSError:
+        return True
+
+def _extract_search_term(lowered_text: str) -> typing.Optional[str]:
+    for pat in _SEARCH_TERM_PATTERNS:
+        m = pat.search(lowered_text)
+        if m:
+            term = m.group(1).strip("'\"")
+            if term not in {"the", "a", "an", "any", "this", "that", "it", "file", "files"}:
+                return term
+    return None
+
+
+def search_file_contents(
+    root_dir: typing.Union[str, pathlib.Path],
+    needle: str,
+    max_matches: int = 50,
+    max_file_bytes: int = 2_000_000,
+    include_hidden: bool = False,
+    skip_dirs: typing.Collection[str] = SKIP_DIRS,
+) -> str:
+    base = pathlib.Path(root_dir).expanduser()
+    if not base.exists():
+        return f"[File Error] Directory does not exist: {base}"
+    if not base.is_dir():
+        return f"[File Error] Not a directory: {base}"
+
+    needle_lower = needle.lower()
+    hits: typing.List[str] = []
+
+    for path in _iter_walked_files(
+        base,
+        recursive=True,
+        include_hidden=include_hidden,
+        skip_dirs=skip_dirs,
+    ):
+        if not path.is_file() or _is_likely_binary(path):
+            continue
+        try:
+            if path.stat().st_size > max_file_bytes:
+                continue
+            with path.open("r", encoding="utf-8", errors="ignore") as fh:
+                for lineno, line in enumerate(fh, start=1):
+                    if _AUTHOR_LINE_RE.match(line):
+                        continue
+                    if needle_lower in line.lower():
+                        hits.append(f"{path}:{lineno}: {line.rstrip()}")
+                        if len(hits) >= max_matches:
+                            return "\n".join(hits) + f"\n... (capped at {max_matches} matches)"
+        except OSError:
+            continue
+
+    if not hits:
+        return f"No occurrences of '{needle}' found in {base}."
+    return "\n".join(hits)
 
 def _add_language_extensions(lowered_text: str, add_fn) -> bool:
     matched_any_lang = False
@@ -222,9 +332,9 @@ def extract_requested_extensions(lowered_text: str) -> typing.List[str]:
         if tok in KNOWN_EXTENSIONS:
             _add(tok)
 
-    # 3. "<ext> files / scripts / logs" fallback for any other extension word
+    # 3. "<ext> files / scripts / logs" fallback only for plausible extensions
     for word in re.findall(r"\b([a-z0-9_]{1,12})\s+(?:files?|scripts?|logs?)\b", lowered_text):
-        if word not in _NON_EXT_QUALIFIERS:
+        if word not in _NON_EXT_QUALIFIERS and (word in KNOWN_EXTENSIONS or len(word) <= 5):
             _add(word)
 
     # 4. Natural-language category expansions
@@ -277,101 +387,50 @@ def extract_requested_extensions(lowered_text: str) -> typing.List[str]:
     return found
 
 
-def handle_file_listing_query(
-    agent: "chatagent.AIESDAChatAgent",
-    user_input: str,
-) -> typing.Optional[str]:
-    lowered = user_input.lower()
-    matched_exts = extract_requested_extensions(lowered)
+def _iter_walked_dirs(
+    root_dir: pathlib.Path,
+    include_hidden: bool = False,
+    skip_dirs: typing.Collection[str] = SKIP_DIRS,
+) -> typing.Iterator[typing.Tuple[pathlib.Path, typing.List[str]]]:
+    if not root_dir.exists():
+        return
 
-    asks_for_files = bool(matched_exts) or any(
-        tok in lowered for tok in ("list ", "files in ", "nml", "file")
-    )
-    if not asks_for_files:
-        return None
-
-    path_match = re.search(r"(/[^\s]+|~[^\s]*|\b[\w./-]+/[\w./-]+)", user_input)
-    if path_match:
-        target_dir = pathlib.Path(path_match.group(1))
-    elif "nml" in lowered:
-        target_dir = pathlib.Path(OBSNMLDIR)
-    else:
-        target_dir = pathlib.Path(PKGHOME)
-
-    if matched_exts:
-        return agent.find_by_extensions(target_dir, extensions=matched_exts, recursive=True)
-
-    return agent.list_directory_files(target_dir, pattern="*", recursive=True)
-
-def handle_glob_command(agent: chatagent.AIESDAChatAgent, raw_args: str) -> str:
-    parts = raw_args.strip().split(maxsplit=1)
-    if not parts or not parts[0]:
-        return "Usage: /glob <root_dir> [pattern]"
-    root_dir = pathlib.Path(parts[0])
-    pattern = parts[1] if len(parts) > 1 else "*/*.bul"
-    return agent.find_files(root_dir, pattern=pattern)
-
-
-def handle_modules_command(agent: chatagent.AIESDAChatAgent, raw_args: str, ask_llm: bool = True) -> str:
-    modules = raw_args.strip().split()
-    info = agent.inspect_modules(modules)
-    if not ask_llm:
-        return info
-    reply = agent.chat(f"Review these resolved module paths:\n\n{info}")
-    return f"{info}\n\nAgent> {reply}"
-
-
-def handle_triage_command(agent: chatagent.AIESDAChatAgent, raw_args: str) -> str:
-    query_text = raw_args.strip()
-    structured = agent.ask_structured_triage(query_text)
-    if structured is None:
-        return "[Agent Warning] Structured triage returned no valid JSON object."
-    return json.dumps(structured, indent=2)
-
-def handle_scan_command(agent: chatagent.AIESDAChatAgent, raw_args: str, ask_llm: bool = True) -> str:
-    target = pathlib.Path(raw_args.strip())
-    report = agent.scan_log_file(target)
-    if not ask_llm:
-        return report
-    reply = agent.chat(
-        f"Analyze this log scan output and summarize critical issues or dates:\n\n{report}"
-    )
-    return f"{report}\n\nAgent> {reply}"
-
-
-def handle_export_command(agent: chatagent.AIESDAChatAgent, raw_args: str) -> str:
-    parts = raw_args.strip().split()
-    if len(parts) < 2:
-        return "Usage: /export <log_path> <out_path>"
-    return agent.export_flagged_dates(pathlib.Path(parts[0]), pathlib.Path(parts[1]))
-
-
-def handle_read_command(agent: chatagent.AIESDAChatAgent, raw_args: str, ask_llm: bool = True) -> str:
-    target = pathlib.Path(raw_args.strip())
-    snippet = agent.read_snippet(target)
-    if not ask_llm:
-        return snippet
-    reply = agent.chat(
-        f"Review this file context and note any issues or next steps:\n\n{snippet}"
-    )
-    return f"{snippet}\n\nAgent> {reply}"
+    for current_root, dirnames, filenames in os.walk(root_dir):
+        dirnames[:] = sorted(
+            d
+            for d in dirnames
+            if d not in skip_dirs and (include_hidden or not d.startswith("."))
+        )
+        yield pathlib.Path(current_root), sorted(filenames)
 
 
 def _iter_walked_files(
     root_dir: pathlib.Path,
     recursive: bool = True,
+    include_hidden: bool = False,
     skip_dirs: typing.Collection[str] = SKIP_DIRS,
 ) -> typing.Iterator[pathlib.Path]:
-    if not recursive:
-        for child in sorted(root_dir.iterdir(), key=lambda p: str(p)):
-            if child.is_file():
-                yield child
+    if not root_dir.exists():
         return
 
-    for current_root, dirnames, filenames in os.walk(root_dir):
-        dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs)
-        for fname in sorted(filenames):
-            yield pathlib.Path(current_root) / fname
+    if not recursive:
+        for entry in sorted(root_dir.iterdir(), key=lambda p: p.name):
+            if not include_hidden and entry.name.startswith("."):
+                continue
+            if entry.is_file():
+                yield entry
+        return
+
+    for current_path, filenames in _iter_walked_dirs(
+        root_dir,
+        include_hidden=include_hidden,
+        skip_dirs=skip_dirs,
+    ):
+        for fname in filenames:
+            if not include_hidden and fname.startswith("."):
+                continue
+            yield current_path / fname
+
 
 def resolve_hpc_username(explicit_user: str = "") -> str:
     """Resolve the active HPC username with safe fallbacks."""
@@ -388,7 +447,7 @@ def resolve_hpc_username(explicit_user: str = "") -> str:
             return pw_user
     except Exception:
         pass
-    return "You"
+    return "User"
 
 def load_jsonl_messages(
     session_file: typing.Optional[pathlib.Path],
@@ -655,116 +714,5 @@ def search_files_by_extensions(
 
 
 
-def run_interactive_loop(agent: chatagent.AIESDAChatAgent) -> None:
-    """Run an interactive CLI chat loop with slash commands backed by loganalkit."""
-    readline_mod = None
-    history_file: typing.Optional[pathlib.Path] = None
-    try:
-        import readline as _readline
-        readline_mod = _readline
-    except ImportError:
-        readline_mod = None
-
-    session_path = getattr(agent, "session_file", None)
-    if readline_mod is not None and session_path is not None:
-        session_path = pathlib.Path(session_path)
-        history_file = session_path.parent / f".readline_history_{getattr(agent, 'user', 'default')}"
-        try:
-            readline_mod.set_history_length(500)
-            if history_file.is_file():
-                readline_mod.read_history_file(str(history_file))
-        except OSError:
-            pass
-
-    print(f"AIESDA Agent ready (model={agent.model}, url={agent.ollama_base_url})")
-    print(
-        "Commands: /help | /reset | /scan <log_path> | /export <log_path> <out_path> | "
-        "/read <file_path> | /glob <root_dir> [pattern] | /modules <m1> [m2 ...] | "
-        "/triage <text> | /exit\n"
-    )
-
-    prompt_str = getattr(agent, "prompt", "You> ")
-    try:
-        while True:
-            try:
-                user_input = input(prompt_str).strip()
-            except (EOFError, KeyboardInterrupt):
-                print("\nExiting agent.")
-                break
-
-            if not user_input:
-                continue
-
-            if user_input in ("/exit", "/quit"):
-                print("Exiting agent.")
-                break
-
-            if user_input == "/help":
-                print(HELP_TEXT)
-                continue
-
-            if user_input == "/reset":
-                agent.reset_history()
-                print("Conversation history cleared.")
-                continue
-
-            if user_input.startswith("/scan "):
-                print(handle_scan_command(agent, user_input[6:]))
-                continue
-
-            if user_input.startswith("/export "):
-                print(handle_export_command(agent, user_input[8:]))
-                continue
-
-            if user_input.startswith("/read "):
-                print(handle_read_command(agent, user_input[6:]))
-                continue
-
-            if user_input.startswith("/glob "):
-                print(handle_glob_command(agent, user_input[6:]))
-                continue
-
-            if user_input.startswith("/modules "):
-                print(handle_modules_command(agent, user_input[9:]))
-                continue
-
-            if user_input.startswith("/triage "):
-                print(handle_triage_command(agent, user_input[8:]))
-                continue
-
-            listing = handle_file_listing_query(agent, user_input)
-            if listing is not None:
-                print(f"\n{listing}\n")
-                continue
-
-            reply = agent.chat(user_input)
-            print(f"\nAgent> {reply}\n")
-    finally:
-        if readline_mod is not None and history_file is not None:
-            try:
-                history_file.parent.mkdir(parents=True, exist_ok=True)
-                readline_mod.write_history_file(str(history_file))
-            except OSError:
-                pass
-
-def parse_args(argv: typing.List[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Internal local chatbot agent for AIESDA using loganalkit."
-    )
-    parser.add_argument("--ollama-url",default="http://localhost:11434",
-        help="Base URL for local Ollama server (default: http://localhost:11434)",
-    )
-    parser.add_argument("--model",default="qwen3:14b",
-        help="Local model name in Ollama (default: qwen3:14b)",
-    )
-    parser.add_argument("--timeout",type=float,default=300.0,
-        help="Request timeout in seconds (default: 300.0)",
-    )
-    parser.add_argument("--prompt",default=None,
-            help="Optional single-shot prompt (non-interactive mode)",
-    )
-    parser.add_argument("--user", default=None, help="HPC username for per-user session storage")
-    parser.add_argument("--session-file", default=None, help="Path to JSONL session history file")
-    return parser.parse_args(argv)
 
 
