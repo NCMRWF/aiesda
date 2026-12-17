@@ -8,22 +8,42 @@ Created on Thu Jan 10 19:32:07 2019
 from __future__ import print_function
 import sys
 import os
-CURR_PATH=os.path.dirname(os.path.abspath(__file__))
-PKGHOME=os.path.dirname(CURR_PATH)
-OBSLIB=os.environ.get('OBSLIB',PKGHOME+"/pylib")
-sys.path.append(OBSLIB)
-OBSDIC=os.environ.get('OBSDIC',PKGHOME+"/pydic")
-sys.path.append(OBSDIC)
-OBSNML=os.environ.get('OBSNML',PKGHOME+"/nml")
-sys.path.append(OBSNML)
 
-#import obsdic
+
+CURR_PATH = os.path.dirname(os.path.abspath(__file__))
+PKGHOME = os.path.dirname(CURR_PATH)
+OBSLIBDIR = os.environ.get("OBSLIBDIR", os.path.join(PKGHOME, "pylib"))
+OBSDICDIR = os.environ.get("OBSDICDIR", os.path.join(PKGHOME, "pydic"))
+OBSNMLDIR = os.environ.get("OBSNMLDIR", os.path.join(PKGHOME, "nml"))
+
+for path in (OBSLIBDIR, OBSDICDIR, OBSNMLDIR):
+    if path not in sys.path:
+        sys.path.append(path)
+
+# Namelist Paths
+obs_nml = os.environ.get('obs_index_nml', os.path.join(OBSNMLDIR, "obs_index_nml"))
+odb_nml = os.environ.get('odb_index_nml', os.path.join(OBSNMLDIR, "odb_index_nml"))
+varno_nml = os.environ.get('odb_varno_nml', os.path.join(OBSNMLDIR, "odb_varno_nml"))
+subtype_nml = os.environ.get('obs_subtype_nml', os.path.join(OBSNMLDIR, "obs_subtype.nml"))
+ECBUFRNML = os.environ.get('ECBUFRNML', os.path.join(OBSNMLDIR, "ecbufr_fieldname.nml"))
+AAPP_NML = os.environ.get('AAPP_NML', os.path.join(OBSNMLDIR, "aapp_fieldname.nml"))
+WMO_CATLOG = os.environ.get('WMO_CATLOG', os.path.join(OBSNMLDIR, "wmo_gts_catalog.yaml"))
+GDASINFOYAML = os.environ.get('GDASINFOYAML', os.path.join(OBSNMLDIR, "gdas_info.yaml"))
+
+import yaml
+#import wmocode
+import obsdic
+import re
 import pandas
 import numpy
 import struct
 import datetime
 import glob
-from itertools import chain
+import pathlib
+import types
+import itertools
+import wmodic
+
 NAN_VAL_INT=-32768
 NAN_VAL=-1.07374182e+09
 
@@ -44,6 +64,116 @@ def dic_print(dicid):
 def printall(array1):
 	with numpy.printoptions(threshold=numpy.inf):
 		print(array1)
+
+def print_multiline_status(lines, callrptflg=True):
+    # On updates after the first block, move cursor up by len(lines)
+    if callrptflg and len(lines) > 0:
+        sys.stdout.write(f"\033[{len(lines)}A")
+    for line in lines:
+        sys.stdout.write(f"\r{line}\033[K\n")
+    sys.stdout.flush()
+    callrptflg=True
+    return callrptflg
+
+def generate_bufr_infile_list(wrkdir, obs_dir, obsname, datasrc=None, fldrlst=None, tnode=None, pdy=None, cyc=None, offset=None):
+    """
+    Generates a list of BUFR file paths within a time window based on the given offset 
+    around PDY and CYC, writes them to 'infilelst' inside wrkdir, and sets BUFRFILE.
+    
+    Parameters:
+        pdy (str): Production date (e.g., '20261106')
+        cyc (str): Cycle hour (e.g., '00')
+        offset (int): Hour offset range (e.g., 3)
+        gtshome (str): Root GTS data directory path
+        t1t2str (str): Sub-directory or bulletin type pattern (e.g., 'IS')
+        wrkdir (str): Working/test output directory for 'infilelst'
+        
+    Returns:
+        str: Path to the generated 'infilelst' file
+    """
+    if datasrc=="gdas":
+        offset=0
+    if offset is None:
+        offset=3
+    # Define offset bounds using your logic
+    offsetmin = 0 - int(offset)
+    offsetmax = 1 + int(offset)
+    if tnode is None:
+        tnode=datetime.datetime.strptime(f"{pdy} {cyc}")
+
+    # Parse base date and cycle
+    base_dt = datetime.datetime.strptime(f"{pdy} {cyc}", "%Y%m%d %H")
+    all_files = []
+    if fldrlst is None:
+        fldrlst=wmodic.get_t1t2_list_by_obstype(obsname)
+        print(fldrlst)
+
+    # Loop through the time window
+    for fldrnam in fldrlst.split():
+        for offset_val in range(offsetmin, offsetmax):
+            target_dt = base_dt + datetime.timedelta(hours=offset_val)
+            day_str = target_dt.strftime("%Y%m%d")
+            tim_str = target_dt.strftime("%d%H")
+            #print(gtshome, day_str, fldrnam)        
+            # Construct pattern matching ${GTSHOME}/${DAY}/${T1T2}/*_${TIM}*.bul
+            if datasrc=="gts":
+                pattern = os.path.join(obs_dir, day_str, fldrnam, f"*_{tim_str}*.bul")
+            if datasrc=="gdas":
+                pattern = os.path.join(obs_dir, f"gdas.{day_str}", f"gdas1.t{cyc}z.{fldrnam}.*") 
+            print("Checking pattern:", pattern) # Add this to debug
+            # Glob match and collect files
+            matched_files = glob.glob(pattern)
+            all_files.extend(matched_files)
+            # Sort and deduplicate files
+
+    all_files = sorted(list(set(all_files)))
+
+    # Ensure working directory exists and write paths to infilelst
+    os.makedirs(wrkdir, exist_ok=True)
+    infilelst_path = os.path.join(wrkdir, f"{obsname}_{pdy}_{cyc}_infilelist")
+    with open(infilelst_path, 'w', encoding='utf-8') as f:
+        for file_path in all_files:
+            f.write(f"{file_path}\n")
+    # Set environment variable equivalent
+    os.environ['BUFRFILE'] = infilelst_path
+    print(f"Generated file list with {len(all_files)} files at: {infilelst_path}")
+    infilepathlst=filelistsort(infilelst_path)
+    return infilepathlst
+
+
+def filelistsort(filelist_arg, slctstr=None):
+    filelst = []
+    
+    # Check if the argument is a valid text file listing paths
+    if filelist_arg and os.path.isfile(filelist_arg):
+        with open(filelist_arg, 'r', encoding='utf-8') as f:
+            for line in f:
+                path_str = line.strip()
+                if path_str and not path_str.startswith('#'):
+                    if slctstr is not None:
+                        path_str = os.path.join(path_str, slctstr)
+                    matched = glob.glob(path_str)
+                    if matched:
+                        filelst.extend(matched)
+                    else:
+                        filelst.append(path_str)
+    # If a directory was passed instead of a text file
+    elif filelist_arg and os.path.isdir(filelist_arg):
+        pattern = os.path.join(filelist_arg, slctstr if slctstr else "*")
+        filelst.extend(glob.glob(pattern))
+    # Otherwise, treat it as a direct glob pattern or path string
+    elif filelist_arg:
+        matched = glob.glob(filelist_arg)
+        if matched:
+        
+            filelst.extend(matched)
+        else:
+            filelst.append(filelist_arg)
+            
+    # Remove duplicates, sort, and map to pathlib.Path
+    filelst = sorted(list(set(filelst)))
+    return list(map(pathlib.Path, filelst))
+
 
 ########Golden key for binary write 20221027########################
 def binary_write(data,pos,obsfile,binwidth=8):
@@ -87,7 +217,7 @@ def binary_read(obsfile,pos,size=1,fmtkey="q",binwidth=8):
     data = obsfile.read(size*binwidth)
     data_fmt=">"+str(size)+fmtkey
     val = struct.unpack(data_fmt, data)
-    if size is 1:
+    if size == 1:
         return(val)[0]
     else:
         return(numpy.asarray(val))
@@ -253,10 +383,10 @@ def unique_int(array,mfactor=1,missing=numpy.nan):
     intlst=[]
     for elem in array:
         if elem != elem or elem == missing :
-		intlst=intlst	#+[elem]
-	else: 
-           if mfactor > 1 : intlst=intlst+[int(elem/mfactor+0.5)*mfactor]
-           else : intlst=intlst+[int(elem)]
+            intlst=intlst	#+[elem]
+        else:
+            if mfactor > 1 : intlst=intlst+[int(elem/mfactor+0.5)*mfactor]
+            else : intlst=intlst+[int(elem)]
     intlst=unique_list(intlst)
     int_frm=pandas.DataFrame(intlst,columns=["Data"])
     int_arr=int_frm.Data.unique()
@@ -277,7 +407,7 @@ def mask_array(a,missing=numpy.nan):
     #temp = numpy.ma.masked_object(temp,missing)
     return(arry)
 
-def binsort(a,binmin=numpy.NINF,binmax=numpy.inf,missing=None):
+def binsort(a,binmin=-numpy.inf,binmax=numpy.inf,missing=None):
     temp = a.copy()
     if missing is None: missing=[numpy.nan,"nan",'nan','NaN']
     if type(missing) is not list: missing=[missing]
@@ -327,7 +457,7 @@ def append(df,ary):
     return(df)
     
 def unit_convert(values,src_unit=None,req_unit=None,unit_fctr=None):
-    if src_unit is "mb" and req_unit is "Pa" : unit_fctr=100
+    if src_unit == "mb" and req_unit == "Pa" : unit_fctr=100
     if unit_fctr is not None:
         if isinstance(values, (list,)):
             return([int(i)*unit_fctr for i in values])
@@ -488,59 +618,59 @@ def cylcdate_get_hour(cylc):
 def pydatetime(year,month,day,hour=0,minute=0,second=0):
     return(datetime.datetime(int(year),int(month),int(day),int(hour),int(minute),int(second)))
 
-def pydate(datestring=None,cylcdate=None,date=None,time=None,year=None,month=01,day=01,hour=00,minute=00,second=00):
-	if datestring is not None and len(datestring) > 15 :
-		datestring=str(datestring)
-		print(datestring)
-		year=int(datestring[0:4])
-		month=int(datestring[5:7])
-		day=int(datestring[8:10])
-		hour=int(datestring[11:13])
-		minute=int(datestring[14:16])
-		second=int(datestring[17:19])
-	else:	
-		if datestring is not None: cylcdate=str(datestring)
-	if cylcdate is not None and len(cylcdate) > 8 :
-		cylcdate=str(cylcdate)
-		print(cylcdate)
-		year=int(cylcdate[0:4])
-		month=int(cylcdate[4:6])
-		day=int(cylcdate[6:8])
-		hour=int(cylcdate[9:11])
-		minute=int(cylcdate[11:13])
-		second=int(00)
-	else:
-		if cylcdate is not None: date=str(cylcdate)
-	if date is not None :
-    		datestr=str(date)
-		print(date)
-    		year=int(datestr[0:4])
-    		month=int(datestr[4:6])
-    		day=int(datestr[6:8])
-	if time is not None:
-		time=str(time)
-		print(time)
-		hour=int(time[0:2])
-		minute=int(time[2:4])
-		second=int(time[4:6])
-	if year is not None: 
-		year=int(year)
-	else:
-		year=int(1970)
-		#print("Essential date information is missing:")
-    	month=int(month)
-    	day=int(day)
-	hour=int(hour)
-	minute=int(minute)
-	second=int(second)
-	return(pydatetime(year,month,day,hour,minute,second))
+def pydate(datestring=None,cylcdate=None,date=None,time=None,year=None,month=1,day=1,hour=0,minute=0,second=0):
+    if datestring is not None and len(datestring) > 15 :
+        datestring=str(datestring)
+        print(datestring)
+        year=int(datestring[0:4])
+        month=int(datestring[5:7])
+        day=int(datestring[8:10])
+        hour=int(datestring[11:13])
+        minute=int(datestring[14:16])
+        second=int(datestring[17:19])
+    else:
+        if datestring is not None: cylcdate=str(datestring)
+    if cylcdate is not None and len(cylcdate) > 8 :
+        cylcdate=str(cylcdate)
+        print(cylcdate)
+        year=int(cylcdate[0:4])
+        month=int(cylcdate[4:6])
+        day=int(cylcdate[6:8])
+        hour=int(cylcdate[9:11])
+        minute=int(cylcdate[11:13])
+        second=int(00)
+    else:
+        if cylcdate is not None: date=str(cylcdate)
+    if date is not None :
+        datestr=str(date)
+        print(date)
+        year=int(datestr[0:4])
+        month=int(datestr[4:6])
+        day=int(datestr[6:8])
+    if time is not None:
+        time=str(time)
+        print(time)
+        hour=int(time[0:2])
+        minute=int(time[2:4])
+        second=int(time[4:6])
+    if year is not None:
+        year=int(year)
+    else:
+        year=int(1970)
+        #print("Essential date information is missing:")
+    month=int(month)
+    day=int(day)
+    hour=int(hour)
+    minute=int(minute)
+    second=int(second)
+    return(pydatetime(year,month,day,hour,minute,second))
   
-def fmtdatetime(fmtstr,date=None, year=None, month=None, day=None, hour=00, minute=00, second=00):
+def fmtdatetime(fmtstr,date=None, year=None, month=None, day=None, hour=0, minute=0, second=0):
 	DT=pydate(date,year,month,day,hour,minute,second)
 	dtfmted=DT.strftime(fmtstr)
 	return(dtfmted)
 
-def lastday(date=None, year=None, month=None, day=None, hour=00, minute=00, second=00):
+def lastday(date=None, year=None, month=None, day=None, hour=0, minute=0, second=0):
     if date is not None :
         datestr=str(date)
         year=int(datestr[0:4])
@@ -616,7 +746,7 @@ def get_date_info(data):
 
 def pandas_dtfmt(data,dtfmt,fldnamlst=None,fldtype=None):
     if fldtype is not None : 
-    	fldnamlst=list(chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
+    	fldnamlst=list(itertools.chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
     else :
     	fldtype = {"year":[],"month":[],"day":[],"hour":[],"minute":[],"second":[]}
     	if fldnamlst is None: fldnamlst = data.columns
@@ -638,7 +768,7 @@ def pandas_dtfmt(data,dtfmt,fldnamlst=None,fldtype=None):
     	if "Second" in fldnamlst : 
     		fldnam = "Second"
     		fldtype["second"].append(fldnam)
-    	fldnamlst=list(chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
+    	fldnamlst=list(itertools.chain(fldtype["year"],fldtype["month"],fldtype["day"],fldtype["hour"],fldtype["minute"],fldtype["second"]))
     for fldnam in fldnamlst:
     	if fldnam in fldtype["year"]:
     		data[fldnam]=pandas.to_datetime(data[fldnam], format=dtfmt).dt.year
@@ -723,8 +853,8 @@ def obsdfcat(dataframelist):
 
 def to_string(data,dtype=None):
     if isinstance(data,numpy.ndarray):
-       if dtype is 'float_kind': data=numpy.array2string(data, precision=2, separator=',', threshold=100000, formatter={'float_kind':lambda x: "%.2f" % x})
-       if dtype is 'int' : data=numpy.array2string(data, precision=2, separator=',', threshold=100000, formatter={'int':lambda x: "%0>5d" % x})
+       if dtype == 'float_kind': data=numpy.array2string(data, precision=2, separator=',', threshold=100000, formatter={'float_kind':lambda x: "%.2f" % x})
+       if dtype == 'int' : data=numpy.array2string(data, precision=2, separator=',', threshold=100000, formatter={'int':lambda x: "%0>5d" % x})
     else :
        if isinstance(data, tuple) :
           data=str(data)
@@ -792,23 +922,6 @@ def getopsname(nmlfile,odbname):
         except:opsname=str(odbname)
     return(opsname)
 
-def getodbname(nmlfile,opsname):
-    with open(nmlfile, "r") as nml:
-        try:odbname = str(pandas.read_table(nml, skiprows=None, header=0).query("opsname == @opsname").odbname.values[0])
-        except:odbname=str(opsname)
-    return(odbname)
-
-def get_subtype_name(nmlfile,subtype):
-    with open(nmlfile, "r") as nml:
-        try:name = str(pandas.read_table(nml, skiprows=None, header=0).query("subtype == @subtype").obstypnam.values[0])
-        except:name=str(subtype)
-    return(name)
-
-def get_subtype_code(nmlfile,obstypnam):
-    with open(nmlfile, "r") as nml:
-        try:stypcode = int(pandas.read_table(nml, skiprows=None, header=0).query("obstypnam == @obstypnam").subtype.values[0])
-        except:stypcode=int(0)
-    return(stypcode)
 
 def dfheader(data):
     cnt=len(data.columns.values)
@@ -1005,31 +1118,6 @@ def remove_whitespace( x ):
     else:
         return x
 
-def panda_strip(x):
-    r =[]
-    for y in x:
-        if isinstance(y, str):
-            y = y.strip()
-        r.append(y)
-    return(pandas.Series(r))
-
-def get_key_info(nmlfile,key="obsgroup"):
-    #print(nmlfile)
-    nmlinfo=pandas.read_csv(nmlfile, delimiter=':',engine='python')
-    nmlinfo=nmlinfo.apply(panda_strip)
-    #print(nmlinfo)
-    if key in nmlinfo["keys"].values:
-	dicselect=nmlinfo.query("keys == @key")
-	#print(dicselect)
-    	keyinfo=dicselect.iloc[:, 1]
-    	#keyinfo=dicselect["information"]
-  	#keyinfo=getattr(dicselect,"information")
-	#print(keyinfo)
-	keyinfo=keyinfo.values[0]
-    else:
-    	print("Key '"+str(key)+"' not found")
-    	print(nmlinfo["keys"].values)
-    return(keyinfo)
 
 def get_key_list_info(nmlfile,key):
 	strinfo=get_key_info(nmlfile,key)
@@ -1037,18 +1125,18 @@ def get_key_list_info(nmlfile,key):
 	return(lstinfo)
 	
 def get_key_dic(keyinfofile,keylist,infodic=None):
-   #print(keyinfofile,keylist,infodic)
-   if infodic is None : infodic={}
-   if os.path.exists(keyinfofile): 
-	#print("Readimng "+keyinfofile)
-    	for key in keylist:
-    		infodic[key]=get_key_info(keyinfofile,key)
-   else:
-	print("Key Info Namelist File is not available")
-	#print("File not found: "+keyinfofile)
-    	#srcdic=obsdic.obstype[obstype]
-    	#infodic=srcdic.copy()
-   return(infodic)
+    #print(keyinfofile,keylist,infodic)
+    if infodic is None : infodic={}
+    if os.path.exists(keyinfofile): 
+        #print("Readimng "+keyinfofile)
+        for key in keylist:
+            infodic[key]=get_key_info(keyinfofile,key)
+    else:
+        print("Key Info Namelist File is not available")
+        #print("File not found: "+keyinfofile)
+        #srcdic=obsdic.obstype[obstype]
+        #infodic=srcdic.copy()
+    return(infodic)
 
 def get_elist(obstypnam,obstypnml,keynml):
 	subtype=get_subtype_code(obstypnml,obstypnam)
@@ -1080,4 +1168,300 @@ def data_thinning(data,cntmax=500000,callsign=None,fillval=NAN_VAL):
 		data_new=data.loc[fltrindx,:].copy(deep=True)
 		data=reset_index(data_new,index=None)
 	return(data)
+
+
+def getodbname(nmlfile, opsname):
+    try:
+        df = pandas.read_csv(nmlfile, sep=r"\s+", engine="python")
+        match = df.query("opsname == @opsname")["odbname"]
+        return str(match.values[0]) if not match.empty else str(opsname)
+    except Exception:
+        return str(opsname)
+
+
+def get_subtype_name(nmlfile, subtype):
+    try:
+        df = pandas.read_csv(nmlfile, sep=r"\s+", engine="python")
+        # Ensure comparison works whether subtype is passed as int or str
+        match = df.query("subtype == @subtype or subtype == @subtype_str")[
+            "stname"
+        ] if "stname" in df.columns else df.query("subtype == @subtype")["obstypnam"]
+        return str(match.values[0]) if not match.empty else str(subtype)
+    except Exception:
+        return str(subtype)
+
+
+def get_subtype_code(nmlfile, obstypnam):
+    try:
+        df = pandas.read_csv(nmlfile, sep=r"\s+", engine="python")
+        # Check both column names ('stname' from index or 'obstypnam')
+        col = "stname" if "stname" in df.columns else "obstypnam"
+        match = df.query(f"{col} == @obstypnam")["subtype"]
+        return int(match.values[0]) if not match.empty else 0
+    except Exception:
+        return 0
+
+def panda_strip(x):
+    r = []
+    for y in x:
+        if isinstance(y, str):
+            # Strip whitespace and remove trailing inline comments (e.g., # comment)
+            y = re.sub(r"#.*$", "", y).strip()
+        r.append(y)
+    return pandas.Series(r)
+
+
+def get_nml_info(nmlfile, key="obsgroup"):
+    # Peek at the first line to check for headers
+    with open(nmlfile, "r") as f:
+        first_line = ""
+        for line in f:
+            line_str = line.strip()
+            if line_str and not line_str.startswith("#"):
+                first_line = line_str
+                break
+
+    # Determine if 'keys' header exists in the first valid line
+    has_header = "keys" in [
+        col.strip().lower() for col in first_line.split(":")
+    ]
+
+    # Read CSV conditionally based on header presence
+    if has_header:
+        nmlinfo = pandas.read_csv(
+            nmlfile, delimiter=":", comment="#", engine="python"
+        )
+    else:
+        nmlinfo = pandas.read_csv(
+            nmlfile,
+            delimiter=":",
+            comment="#",
+            names=["keys", "information"],
+            engine="python",
+        )
+
+    # Clean whitespace and inline comments across all cells
+    nmlinfo = nmlinfo.apply(panda_strip)
+    return nmlinfo
+
+def get_key_info(nmlfile, key="obsgroup", info=None):
+    # Convert key to string to match key types reliably
+    key_str = str(key).strip()
+    # Ensure key comparison works across numeric and string representations
+    nmlinfo=get_nml_info(nmlfile, key="obsgroup")
+    print(nmlinfo)
+    nmlinfo["keys_str"] = nmlinfo["keys"].astype(str)
+
+    if key_str in nmlinfo["keys_str"].values:
+        dicselect = nmlinfo.query("keys_str == @key_str")
+        keyinfo = dicselect.iloc[0, 1]
+    else:
+        print(f"Key '{key}' not found in {nmlfile}")
+        keyinfo = None
+    return keyinfo
+
+
+def get_wmo_subtype_name(descriptors=None):
+    print(descriptors)
+    # 2. Query wmo_bufr_seq_index for sequence name
+    wmo_seq_file = os.path.join(OBSNML, "wmo_bufr_seq_index")
+    i=0
+    #seq_key = descriptors[0] #if descriptors else 307080
+    #seq_name = get_key_info(wmo_seq_file, key=seq_key)  # e.g. "Surface_LNDSYB"
+    seq_name = get_sequence_name(descriptors[i],wmo_seq_file)
+    obstype, subtype_str = seq_name.split("_", 1)
+    if obstype == "Metadata":
+        i=i+1
+        seq_name = get_sequence_name(descriptors[i],wmo_seq_file)
+    return seq_name
+
+def get_wmo_obstype(seq_name=None,descriptors=None):
+    if seq_name is None:
+        seq_name = get_wmo_subtype_name(descriptors)
+    print(seq_name)
+    obstype, subtype_str = seq_name.split("_", 1)
+    #subtype_str = seq_name.replace(obstype, "").strip()
+    return obstype
+
+def get_wmo_subtype(seq_name=None,descriptors=None):
+    if seq_name is None:
+        seq_name = get_wmo_subtype_name(descriptors)
+    obstype, subtype_str = seq_name.split("_", 1)
+    #subtype_str = seq_name.replace(obstype, "").strip()
+    return subtype_str
+
+def get_elemlist(nmlfile,info=None,elemlist_key=None,subtypecode=None,seq_name=None,descriptors=None):
+    if elemlist_key is None:
+        if info is not None:
+            elemlist_key=info.get("elemlist_key")
+        else:
+            elemlist_key=f"elemlist_{str(subtypecode)}"
+    #print(elemlist_key)
+    if elemlist_key is not None:
+        # 4. Fetch element list using string key matching keys_surface.nml
+        elemlist = get_key_list_info(nmlfile, elemlist_key)
+        return elemlist
+    else:
+        print("elemlist_key is not available")
+        exit(0)
+
+def get_seq_indx(obstype=None, subtype=None, descriptors=None, wmo_seq_file=None):
+    if obstype is None or subtype is None:
+        obstype=get_wmo_obstype(descriptors=descriptors)
+        subtype=get_wmo_subtype(descriptors=descriptors)
+    seq_dict = get_sequence_dict(wmo_seq_file)
+    for k, v in seq_dict.items():
+        if v == f"{obstype}_{subtype}":
+            return k
+    for k, v in seq_dict.items():
+        if v.lower() == f"{obstype.lower()}_{subtype.lower()}":
+            return k
+    return "Unknown_Sequence"
+
+
+def get_subtype_info_from_descriptor(descriptors):
+    print("Incoming descriptors:", descriptors)
+
+    # 1. Ensure descriptors is handled as a list of strings/ints
+    if isinstance(descriptors, (list, tuple, numpy.ndarray)):
+        desc_list = [str(d).strip() for d in descriptors]
+    else:
+        desc_list = [str(descriptors).strip()]
+    if not desc_list:
+        return None
+    # 2. Hunt for the primary Table D sequence (starts with '3')
+    # This automatically bypasses operators like '1010', '101000', etc.
+    lookup_desc = None
+    for d in desc_list:
+        d = d.replace('[', '').replace(']', '').strip()
+        if d.startswith('3') and not d.startswith('301'):
+            lookup_desc = int(d)
+            break
+
+    # Fallback if no '3'-series sequence is found in the array
+    if lookup_desc is None and desc_list:
+        lookup_desc = int(desc_list[0].replace('[', '').replace(']', '').strip())
+
+    if lookup_desc is None:
+        category_prefix = str(lookup_desc)[:3]
+        if category_prefix in ["307", "308"]:
+            # Unregistered surface sequences default to generic surface land synop
+            lookup_desc = "307000"
+        elif category_prefix in ["309", "310"]:
+            # Unregistered aircraft sequences default to generic aircraft
+            lookup_desc = "309000"
+
+    if lookup_desc is None:
+        raise ValueError(f"Could not extract any valid numeric descriptor from: {descriptors}")
+    else:
+        print(f"Extracted primary lookup sequence: {lookup_desc}")
+    ######################################################################################
+    #print(descriptors)
+    #if isinstance(descriptors, (list, tuple, numpy.ndarray)):
+    #    # Filter out anything starting with '301'
+    #    filtered_desc = [d for d in descriptors if not str(d).startswith('301')]
+    #    # Pick the first remaining valid report descriptor, or fall back to the last one
+    #    lookup_desc = [int(filtered_desc[0]) if filtered_desc else int(descriptors[-1])]
+    #else:
+    #    lookup_desc = [int(descriptors)]
+    ######################################################################################
+    obstype=get_wmo_obstype(descriptors=[lookup_desc])
+    subtype=get_wmo_subtype(descriptors=[lookup_desc])
+    seqindx=get_seq_indx(obstype, subtype)
+    #print(obstype, subtype, seqindx)
+    #print(subtype)
+    # Retrieve tuple from wmocode dictionary
+    info = wmocode.WMO_DESCRIPTOR_TO_SUBTYPE.get(seqindx)
+    print(obstype,subtype,seqindx,info)
+    # Gracefully handle unregistered descriptor sequences
+    if info is None:
+        raise KeyError(
+            f"Descriptor sequence {seqindx} (Obstype: {obstype}, Subtype: {subtype}) "
+            "is not registered in WMO_DESCRIPTOR_TO_SUBTYPE dictionary."
+        )
+    else:
+        print(info)
+    return {
+        "obstype"   : obstype,
+        "subtype"   : subtype,
+        "descode"   : seqindx,
+        "subtype_code": info[0],
+        "subtype_name": info[1],
+        "elemlist_key": info[2],
+    }
+
+
+def get_sequence_dict(wmo_seq_file=None):
+    """
+    Looks up a sequence name by its numeric or string descriptor ID.
+    """
+    if wmo_seq_file is None:
+        wmo_seq_file = os.path.join(OBSNML, "wmo_bufr_seq_index")
+    seq_dict = load_yaml_to_dic(wmo_seq_file)
+    return seq_dict
+
+
+def get_sequence_name(descriptor_id, wmo_seq_file=None):
+    seq_dict = get_sequence_dict(wmo_seq_file)
+    # Convert key to int or str to match format reliably
+    desc_key = int(descriptor_id) if str(descriptor_id).isdigit() else descriptor_id
+    #print(seq_dict)    
+    #print(desc_key)
+    # Check both int and str representations in the loaded dictionary
+    for k, v in seq_dict.items():
+        if int(k) == int(desc_key):
+            return v
+    return "Unknown_Sequence"
+
+def readyaml(yaml_path):
+    """
+    Safely reads and parses a YAML configuration file.
+    Accepts either a plain string path or a pathlib.Path object.
+    """
+    path_obj = pathlib.Path(yaml_path)
+    with open(path_obj, "r", encoding="utf-8") as file_handle:
+        return yaml.safe_load(file_handle)
+
+def load_yaml_to_dic(yaml_path,dicname):
+    try:
+        info=readyaml(yaml_path)
+        dicinfo=info.get(dicname,{})
+    except Exception as e:
+        print(f"Error reading YAML file {yaml_path}: {e}")
+        dicinfo={}
+    return dicinfo
+
+def gts_file_path_info(infile):
+    """
+    Parses a GTS BUFR file path into a SimpleNamespace,
+    then returns it converted to a standard Python dictionary.
+    """
+    path_obj = pathlib.Path(infile)
+    info = types.SimpleNamespace()
+    info.datahome = path_obj.parents[2]
+    info.datestmp = path_obj.parents[1].name
+    info.wmoclass = path_obj.parent.name.upper()
+    info.filestem = path_obj.stem
+    info.filesufx = path_obj.suffix
+    # Convert SimpleNamespace to a standard dictionary on return
+    return vars(info)
+
+def get_gdas_stream_info(stream, yaml_path=GDASINFOYAML):
+    gdasmeta = load_yaml_to_dic(yaml_path,"metadata")
+    streams = load_yaml_to_dic(yaml_path,"gdas_streams")
+    streamdic = streams.get(stream)
+    if not isinstance(streamdic,dic):
+        return None
+
+    elemlist_key = entry.get("elemlist_key")
+    if not elemlist_key:
+        subtype = entry.get("subtype")
+        if subtype is not None:
+            elemlist_key = f"elemlist_{int(subtype)}"
+    streaminfo=streamdic
+    streaminfo["elemlist_key"] = elemlist_key
+    streaminfo["file_pattern"] = gdasmeta.get("file_pattern")
+    streaminfo["skip_zero_byte"] = bool(gdasmeta.get("skip_zero_byte", True))
+    return streaminfo
+
 

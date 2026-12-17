@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -u
+
+WORK_TMPDIR="${TMPDIR:-${HOME}/tmpFldr}"
+MODEL_DIR="${HOME}/archive/models"
+GGUF_FILE="${MODEL_DIR}/qwen3-14b-f16.gguf"
+MODELFILE_PATH="$MODEL_DIR/Modelfile"
+LOG_FILE="${WORK_TMPDIR}/logs/ollama_${USER}.log"
+MODEL_NAME="qwen3:14b"
+
+module load qwen/0.24.4
+module load ollama/0.34.4
+
+# Check if Ollama is already listening on 127.0.0.1:11434; start only if not reachable
+if ! python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=2)' >/dev/null 2>&1; then
+  nohup ollama serve > "$LOG_FILE" 2>&1 &
+  sleep 2
+fi
+
+[ -f "$LOG_FILE" ] && cat "$LOG_FILE"
+
+# Check folder and .gguf file existence before creating/importing
+if [ -d "$MODEL_DIR" ]; then
+  echo "Directory exists: $MODEL_DIR"
+else
+  echo "Creating directory: $MODEL_DIR"
+  mkdir -p "$MODEL_DIR"
+fi
+
+if [ -f "$GGUF_FILE" ]; then
+  cat <<EOF > "$MODELFILE_PATH"
+FROM $GGUF_FILE
+EOF
+  ollama create "$MODEL_NAME" -f "$MODELFILE_PATH"
+else
+  echo "Warning: GGUF file not found at $GGUF_FILE (skipping ollama create)"
+fi
+
+ollama list
+python3 ../scripts/chatbot.py --model "$MODEL_NAME"
+
+

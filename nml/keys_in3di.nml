@@ -1,18 +1,19 @@
 keys: information
-obsgroup: 
+obsgroup: 27
 obsname: in3di
-gdasname: 
-bufrmtyp: 
-obsubtyplst: [,] 
-elemcntlst: [,]
+gdasname:
+bufrmtyp:
+obsubtyplst: [26340,]
+elemcntlst: [23,]
 maxindx: 621
 hdrsize: 339
 lutsize: 128
-OBSTORE: IN3DIClr 
-HDRFILE: 
+OBSTORE: IN3DIClr
+HDRFILE:
 longname: INSAT_3D_Imager
 satinstsnsr: insat3d-imgr
-elemlist_:  
-brightnessTemperature:
-metdbsubtype: 
-SatID: 
+elemlist_26340: [27, 3, 4, 5, 6, 7, 8, 257, 258, 259, 260, 261, 1, 2, 197, 437, 437, 437, 437, 438, 438, 438, 438]
+brightnessTemperature: [0,0,0,19,25,31,37,43,49,55,61]
+metdbsubtype:
+SatID: 56
+

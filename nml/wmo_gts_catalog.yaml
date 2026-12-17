@@ -1,0 +1,249 @@
+# ==============================================================================
+# WMO GTS Data Streams & Observation Category Rules
+# Reference: WMO-No. 386 (Manual on the Global Telecommunication System)
+# Purpose: Pre-filtering GTS T1T2 directory structures to ensure only 
+#          binary observational data streams enter ecCodes / ODB-2 processing.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Pipeline Pre-Filtering Execution Rules (Gatekeeper Configuration)
+# ------------------------------------------------------------------------------
+pipeline_filter_rules:
+  # Directories containing true binary observation sequences (Table B / Table D)
+  # mapped to AIESDA element lists (e.g., elemlist_LNDSYB, elemlist_METARS)
+  assimilated_streams:
+    # Surface & Marine Observations
+    - "SM" # Surface land synop reports (SYNOP / AWS)
+    - "SA" # Routine aviation weather reports (METAR / SPECI)
+    - "SP" # Special surface reports / surface radiation / ozone
+    - "SS" # Ships weather reports & marine surface observations
+    - "SI" # Intermediate surface synop reports
+    - "SX" # Miscellaneous surface observations
+    - "IS" # Binary BUFR-encoded surface observations (AWS / Migrated SYNOP)
+
+    # Upper-Air Observations
+    - "UA" # Upper-air radiosonde soundings (TEMP)
+    - "UB" # Specialized / high-level upper-air soundings
+    - "UC" # Rawin / Pilot wind observations (PILOT)
+    - "UD" # Dropsonde profiles
+    - "UE" # Wind profiler data
+    - "UG" # GPS Radio Occultation (GPS-RO) profiles
+    - "UL" # Upper-air data variants
+    - "IU" # Binary BUFR-encoded upper-air profile reports
+
+    # Aircraft & Satellite Observations
+    - "AX" # Automated aircraft reports (AMDAR / Mode-S)
+    - "AI" # Manual / legacy aircraft reports (AIREP)
+    - "IA" # Binary BUFR-encoded aircraft observations
+    - "JS" # Satellite atmospheric motion vectors (SATOB)
+    - "IS" # Satellite soundings
+    - "IK" # High-resolution satellite radiances (IASI, AIRS, AMSU)
+
+  # Directories containing administrative text, advisories, or grid fields
+  # to bypass before calling ecCodes to prevent empty descriptor crashes
+  bypassed_streams:
+    - "AA" # Administrative messages, routing notices, & text wrappers (e.g., AABM23)
+    - "FK" # Tropical cyclone advisories / text warnings
+    - "FV" # Volcanic ash advisories
+    - "WS" # Severe weather warnings / SIGMET text
+    - "WC" # Marine & coastal warnings
+    - "FA" # Alphanumeric forecasts
+    - "FB" # Forecast bulletins
+    - "FC" # Forecast text / advisory charts
+    - "FT" # Terminal aerodrome forecasts (TAF)
+    - "HE" # Gridded model output fields (GRIB format)
+    - "HI" # Gridded fields / boundary conditions
+
+
+# ------------------------------------------------------------------------------
+# 2. Detailed Metadata & Default Subtype Mappings by Category
+# ------------------------------------------------------------------------------
+categories:
+  surface_observations:
+    description: "Land, marine, and aviation surface weather reports"
+    ingest: true
+    default_subtype_code: 10000
+    default_elemlist: "elemlist_LNDSYB"
+    t1t2_codes:
+      SM: "Surface land synop reports (SYNOP / AWS)"
+      SA: "Routine aviation weather reports (METAR / SPECI)"
+      SP: "Special surface reports / surface radiation / ozone"
+      SS: "Ships weather reports & marine surface observations"
+      SI: "Intermediate surface synop reports"
+      SX: "Miscellaneous surface observations"
+      IS: "Binary BUFR-encoded surface observations (AWS / Migrated SYNOP)"
+
+  upper_air_observations:
+    description: "Vertical sounding profiles, wind profilers, and dropsondes"
+    ingest: true
+    default_subtype_code: 20000
+    default_elemlist: "elemlist_TEMP"
+    t1t2_codes:
+      UA: "Upper-air radiosonde soundings (TEMP)"
+      UB: "Specialized / high-level upper-air soundings"
+      UC: "Rawin / Pilot wind observations (PILOT)"
+      UD: "Dropsonde profiles"
+      UE: "Wind profiler data"
+      UG: "GPS Radio Occultation (GPS-RO) profiles"
+      UL: "Upper-air data variants"
+      IU: "Binary BUFR-encoded upper-air profile reports"
+
+  aircraft_and_satellite_data:
+    description: "Flight-level reports, satellite winds, and radiances"
+    ingest: true
+    default_subtype_code: 30000
+    default_elemlist: "elemlist_AIRCRAFT"
+    t1t2_codes:
+      AX: "Automated aircraft reports (AMDAR / Mode-S)"
+      AI: "Manual / legacy aircraft reports (AIREP)"
+      IA: "Binary BUFR-encoded aircraft observations"
+      JS: "Satellite atmospheric motion vectors (SATOB)"
+      IS: "Satellite soundings"
+      IK: "High-resolution satellite radiances (IASI, AIRS, AMSU)"
+
+  warnings_and_advisories:
+    description: "Severe weather alerts, SIGMETs, and tropical advisories"
+    ingest: false
+    reason: "Alphanumeric or graphical text payloads without observation tables"
+    t1t2_codes:
+      FK: "Tropical cyclone advisories / text warnings"
+      FV: "Volcanic ash advisories"
+      WS: "Severe weather warnings / SIGMET text"
+      WC: "Marine & coastal warnings"
+
+  numerical_forecasts_and_grids:
+    description: "Model forecast bulletins and gridded output fields"
+    ingest: false
+    reason: "Processed gridded model output (GRIB) or text forecasts"
+    t1t2_codes:
+      FA: "Alphanumeric forecasts"
+      FB: "Forecast bulletins"
+      FC: "Forecast text / advisory charts"
+      FT: "Terminal aerodrome forecasts (TAF)"
+      HE: "Gridded model output fields (GRIB format)"
+      HI: "Gridded fields / boundary conditions"
+
+  administrative_and_wrappers:
+    description: "GTS routing headers, notices, and non-observational text"
+    ingest: false
+    reason: "Empty unexpandedDescriptors array causing AttributeError crashes"
+    t1t2_codes:
+      AA: "Administrative messages, routing notices, & text wrappers (e.g., AABM23)"
+
+
+
+t1t2_obstype_mapping:
+  # Surface & Synoptic Observations
+  SM:
+    obstype: "surface"
+    subtype_code: 10100
+    stname: "landsynop"
+    default_nml: "keys_surface.nml"
+  SI:
+    obstype: "surface"
+    subtype_code: 10100
+    stname: "landsynop"
+    default_nml: "keys_surface.nml"
+  SD:
+    obstype: "surface"
+    subtype_code: 10000
+    stname: "surface"
+    default_nml: "keys_snow.nml"
+  SP:
+    obstype: "surface"
+    subtype_code: 10800
+    stname: "mobsynop"
+    default_nml: "keys_surface.nml"
+  SS:
+    obstype: "surface"
+    subtype_code: 10200
+    stname: "shipsynop"
+    default_nml: "keys_marine.nml"
+  IS:
+    obstype: "surface"
+    subtype_code: 10200
+    stname: "shipsynop"
+    default_nml: "keys_marine.nml"
+  BD:
+    obstype: "surface"
+    subtype_code: 10300
+    stname: "buoy"
+    default_nml: "keys_buoy.nml"
+
+  # Upper Air / Radiosonde / Soundings
+  IU:
+    obstype: "sonde"
+    subtype_code: 50100
+    stname: "temp"
+    default_nml: "keys_upperair.nml"
+  IN:
+    obstype: "sonde"
+    subtype_code: 50100
+    stname: "temp"
+    default_nml: "keys_upperair.nml"
+  UA:
+    obstype: "sonde"
+    subtype_code: 50100
+    stname: "temp"
+    default_nml: "keys_upperair.nml"
+  UE:
+    obstype: "sonde"
+    subtype_code: 50100
+    stname: "temp"
+    default_nml: "keys_upperair.nml"
+  UG:
+    obstype: "sonde"
+    subtype_code: 50200
+    stname: "pilot"
+    default_nml: "keys_upperair.nml"
+  UH:
+    obstype: "sonde"
+    subtype_code: 50200
+    stname: "pilot"
+    default_nml: "keys_upperair.nml"
+  UX:
+    obstype: "sonde"
+    subtype_code: 50300
+    stname: "dropsonde"
+    default_nml: "keys_upperair.nml"
+  SW:
+    obstype: "sonde"
+    subtype_code: 50400
+    stname: "windprofiler"
+    default_nml: "keys_profiler.nml"
+
+  # Aircraft Observations
+  NO:
+    obstype: "aircraft"
+    subtype_code: 30100
+    stname: "amdars"
+    default_nml: "keys_aircraft.nml"
+  AX:
+    obstype: "aircraft"
+    subtype_code: 30200
+    stname: "aireps"
+    default_nml: "keys_aircraft.nml"
+  NX:
+    obstype: "aircraft"
+    subtype_code: 30500
+    stname: "mode_s"
+    default_nml: "keys_aircraft.nml"
+
+  # Satellite Observations
+  SA:
+    obstype: "satellite"
+    subtype_code: 20000
+    stname: "satellite"
+    default_nml: "keys_satellite.nml"
+  SZ:
+    obstype: "satellite"
+    subtype_code: 21000
+    stname: "satob"
+    default_nml: "keys_satob.nml"
+
+  # Default Fallback Stream
+  default_stream:
+    obstype: "surface"
+    subtype_code: 10000
+    stname: "surface"
+    default_nml: "keys_surface.nml"
