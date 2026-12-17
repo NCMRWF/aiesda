@@ -34,78 +34,136 @@ import urllib
 import urllib.error
 import urllib.request
 
-DATE_TOKEN_RE = re.compile(r"\b(\d{8})\b")
-SLASH_ENTRY_RE = re.compile(r"^\s*(\d{8})/([^\s:\[]+)(?:\s+\[([^\]]+)\])?(?::\s*(.*))?$")
-PATH_DATE_RE = re.compile(r"/(\d{8})/([^/]+)/([^/\s]+)\s*$")
-MODULE_PATH_RE = re.compile(r"/[^ :\"]+")
-
-DEFAULT_SYSTEM_PROMPT = (
-    "You are an internal technical assistant for AIESDA "
-    "(Artificial Intelligence based Earth System Data Assimilation). "
-    "Assist with data assimilation workflows, JEDI/OOPS/UFO/IODA/SABER concepts, "
-    "BUFR-to-ODB-2/IODA staging, YAML/namelist schemas, environment modules, "
-    "and log/gap triage. Be concise, accurate, and explicit about assumptions."
-)
-
-LOG_ISSUE_KEYWORDS = (
-    "missing",
-    "incomplete",
-    "mismatch",
-    "zero-byte",
-    "empty",
-    "truncated",
-    "corrupt",
-    "failed",
-    "error",
-    "warn",
-    "short",
-    "partial",
-)
-
-HELP_TEXT = (
-    "Available commands:\n"
-    "  /scan <log_path>              Scan log & extract valid YYYYMMDD dates\n"
-    "  /export <log_path> <out_path> Write flagged YYYYMMDD dates to out_path\n"
-    "  /read <file_path>             Attach bounded file snippet into chat\n"
-    "  /glob <root_dir> [pattern]    List matching files (default: */*.bul)\n"
-    "  /modules <mod1> [mod2 ...]    Inspect existing paths from 'module show'\n"
-    "  /triage <text>                Run structured JSON triage via Ollama\n"
-    "  /reset                        Reset conversation history\n"
-    "  /exit                         Quit the agent"
-)
-
 
 # ---------------------------------------------------------------------------
-# Offline Local chatbot agent for AIESDA
+# Offline Local chatbot agent class for AIESDA
 # ---------------------------------------------------------------------------
 class AIESDAChatAgent:
-    """Multi-turn local chatbot agent that delegates parsing, I/O, and triage to loganalkit."""
 
-    def __init__(
-        self,
-        ollama_base_url: str = "http://localhost:11434",
-        model: str = "qwen3:14b",
-        system_prompt: str = DEFAULT_SYSTEM_PROMPT,
-        timeout: float = 60.0,
-    ) -> None:
-        self.ollama_base_url = ollama_base_url.rstrip("/")
-        self.model = model
-        self.timeout = timeout
-        self.history: typing.List[typing.Dict[str, str]] = [
-            {"role": "system", "content": system_prompt}
-        ]
+    def _resolve_search_needle(self, raw_term: str) -> str:
+        cleaned = raw_term.strip().lower()
+        if cleaned == "username":
+            return agentkit.resolve_hpc_username()
+        return raw_term
+
+    def _extract_search_term(self, lowered_text: str) -> typing.Optional[str]:
+        for pat in agentkit.SEARCH_TERM_PATTERNS:
+            m = pat.search(lowered_text)
+            if m:
+                term = m.group(1).strip("'\"")
+                if term not in {"the", "a", "an", "any", "this", "that", "it", "file", "files"}:
+                    return term
+        return None
+
+    def handle_content_search_query(self, user_input: str) -> typing.Optional[str]:
+        lowered = user_input.lower()
+        if not agentkit.CONTENT_SEARCH_RE.search(lowered):
+            return None
+
+        term = self._extract_search_term(lowered)
+        if not term:
+            return None
+
+        needle = self._resolve_search_needle(term)
+        path_match = re.search(r"(/[^\s]+|~[^\s]*|\b[\w./-]+/[\w./-]+)", user_input)
+        if path_match:
+            target_dir = pathlib.Path(path_match.group(1)).expanduser()
+        elif "nml" in lowered:
+            target_dir = pathlib.Path(OBSNMLDIR)
+        else:
+            target_dir = pathlib.Path(PKGHOME)
+
+        return agentkit.search_file_contents(target_dir, needle=needle)
+
+    def handle_file_listing_query(self, user_input: str) -> typing.Optional[str]:
+        lowered = user_input.lower()
+        if agentkit._CONTENT_SEARCH_RE.search(lowered):
+            return None
+        matched_exts = self.extract_requested_extensions(lowered)
+
+        asks_for_files = bool(matched_exts) or any(
+            tok in lowered for tok in ("list ", "files in ", "nml", "file")
+        )
+        if not asks_for_files:
+            return None
+
+        path_match = re.search(r"(/[^\s]+|~[^\s]*|\b[\w./-]+/[\w./-]+)", user_input)
+        if path_match:
+            target_dir = pathlib.Path(path_match.group(1)).expanduser()
+        elif "nml" in lowered:
+            target_dir = pathlib.Path(OBSNMLDIR)
+        else:
+            target_dir = pathlib.Path(PKGHOME)
+
+        if matched_exts:
+            return self.find_by_extensions(target_dir, extensions=matched_exts, recursive=True)
+
+        return self.list_directory_files(target_dir, pattern="*", recursive=True)
+
+    def handle_glob_command(self, raw_args: str) -> str:
+        parts = raw_args.strip().split(maxsplit=1)
+        if not parts or not parts[0]:
+            return "Usage: /glob <root_dir> [pattern]"
+        root_dir = pathlib.Path(parts[0]).expanduser()
+        pattern = parts[1] if len(parts) > 1 else "*/*.bul"
+        return self.find_files(root_dir, pattern=pattern)
+
+    def handle_modules_command(self, raw_args: str, ask_llm: bool = True) -> str:
+        modules = raw_args.strip().split()
+        info = self.inspect_modules(modules)
+        if not ask_llm:
+            return info
+        reply = self.chat(f"Review these resolved module paths:\n\n{info}")
+        return f"{info}\n\nAgent> {reply}"
+
+    def handle_triage_command(self, raw_args: str) -> str:
+        query_text = raw_args.strip()
+        structured = self.ask_structured_triage(query_text)
+        if structured is None:
+            return "[Agent Warning] Structured triage returned no valid JSON object."
+        return json.dumps(structured, indent=2)
+
+    def handle_scan_command(self, raw_args: str, ask_llm: bool = True) -> str:
+        target = pathlib.Path(raw_args.strip()).expanduser()
+        report = self.scan_log_file(target)
+        if not ask_llm:
+            return report
+        reply = self.chat(
+            f"Analyze this log scan output and summarize critical issues or dates:\n\n{report}"
+        )
+        return f"{report}\n\nAgent> {reply}"
+
+    def handle_export_command(self, raw_args: str) -> str:
+        parts = raw_args.strip().split()
+        if len(parts) < 2:
+            return "Usage: /export <log_path> <out_path>"
+        return self.export_flagged_dates(
+            pathlib.Path(parts[0]).expanduser(),
+            pathlib.Path(parts[1]).expanduser(),
+        )
+
+    def handle_read_command(self, raw_args: str, ask_llm: bool = True) -> str:
+        target = pathlib.Path(raw_args.strip()).expanduser()
+        snippet = self.read_snippet(target)
+        if not ask_llm:
+            return snippet
+        reply = self.chat(
+            f"Review this file context and note any issues or next steps:\n\n{snippet}"
+        )
+        return f"{snippet}\n\nAgent> {reply}"
+
+
+
 
     def reset_history(self) -> None:
-        """Clear conversation turns while preserving the system prompt."""
         self.history = [self.history[0]]
 
     def scan_log_file(self, log_path: pathlib.Path, max_matches: int = 40) -> str:
-        """Scan a log/report file using loganalkit helpers and extract valid YYYYMMDD dates."""
         if not log_path.exists() or not log_path.is_file():
             return f"[Tool Error] File not found: {log_path}"
 
         raw_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-        valid_dates = collect_flagged_dates_from_lines(raw_lines, LOG_ISSUE_KEYWORDS)
+        valid_dates = collect_flagged_dates_from_lines(raw_lines, agentkit.LOG_ISSUE_KEYWORDS)
 
         def _inspect_line(entry: typing.Tuple[int, str]) -> typing.Optional[str]:
             line_no, line = entry
@@ -114,7 +172,7 @@ class AIESDAChatAgent:
                 return None
             slash_info = parse_slash_entry(stripped)
             path_info = parse_dated_path(stripped)
-            kw_hit = contains_any_keyword(stripped, LOG_ISSUE_KEYWORDS)
+            kw_hit = contains_any_keyword(stripped, agentkit.LOG_ISSUE_KEYWORDS)
             if slash_info or path_info or kw_hit:
                 line_dates = filter_valid_calendar_dates(
                     extract_yyyymmdd_dates(stripped, unique=True)
@@ -141,7 +199,6 @@ class AIESDAChatAgent:
         return "\n".join(summary)
 
     def read_snippet(self, file_path: pathlib.Path, max_chars: int = 4000) -> str:
-        """Read a bounded text snippet from a config, script, or diagnostic file."""
         if not file_path.exists() or not file_path.is_file():
             return f"[Tool Error] File not found: {file_path}"
         content = file_path.read_text(encoding="utf-8", errors="replace")
@@ -150,7 +207,6 @@ class AIESDAChatAgent:
         return f"Contents of {file_path}:\n{content}"
 
     def find_files(self, root_dir: pathlib.Path, pattern: str = "*/*.bul") -> str:
-        """Discover matching files under root_dir via loganalkit.iter_files_by_pattern."""
         matches = iter_files_by_pattern(root_dir, pattern=pattern)
         if not matches:
             return f"No files matched pattern '{pattern}' under {root_dir}."
@@ -168,7 +224,6 @@ class AIESDAChatAgent:
         return "\n".join(formatted)
 
     def inspect_modules(self, modules: typing.Sequence[str]) -> str:
-        """Inspect existing filesystem paths exposed by environment modules."""
         paths = inspect_module_paths(modules)
         if not paths:
             return f"No existing paths resolved for modules: {', '.join(modules)}"
@@ -181,16 +236,14 @@ class AIESDAChatAgent:
         log_path: pathlib.Path,
         out_path: pathlib.Path,
     ) -> str:
-        """Extract flagged YYYYMMDD dates from log_path and write them using loganalkit."""
         if not log_path.exists() or not log_path.is_file():
             return f"[Tool Error] Log file not found: {log_path}"
         raw_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-        written = write_flagged_dates_file(out_path, raw_lines, LOG_ISSUE_KEYWORDS)
-        dates = collect_flagged_dates_from_lines(raw_lines, LOG_ISSUE_KEYWORDS)
+        written = write_flagged_dates_file(out_path, raw_lines, agentkit.LOG_ISSUE_KEYWORDS)
+        dates = collect_flagged_dates_from_lines(raw_lines, agentkit.LOG_ISSUE_KEYWORDS)
         return f"Wrote {len(dates)} flagged date(s) to {written}"
 
     def ask_structured_triage(self, text: str) -> typing.Optional[typing.Dict[str, typing.Any]]:
-        """Query local Ollama for structured JSON triage using loganalkit.query_ollama_json."""
         generate_url = f"{self.ollama_base_url}/api/generate"
         prompt = (
             "Analyze the AIESDA log or diagnostic text below.\n"
@@ -214,7 +267,6 @@ class AIESDAChatAgent:
         return parsed
 
     def chat(self, user_message: str) -> str:
-        """Send user_message with conversation history to Ollama /api/chat and return reply."""
         user_turn = {"role": "user", "content": user_message}
         self.history.append(user_turn)
 
@@ -259,7 +311,7 @@ class AIESDAChatAgent:
         self,
         ollama_base_url: str = "http://localhost:11434",
         model: str = "qwen3:14b",
-        system_prompt: str = DEFAULT_SYSTEM_PROMPT,
+        system_prompt: str = agentkit.DEFAULT_SYSTEM_PROMPT,
         timeout: float = 60.0,
         user: typing.Optional[str] = None,
         session_file: typing.Optional[typing.Union[str, pathlib.Path]] = None,
@@ -280,12 +332,26 @@ class AIESDAChatAgent:
                     self.history.append(prior)
 
     def reset_history(self) -> None:
-        """Clear conversation turns while preserving the system prompt and resetting JSONL."""
         system_msg = self.history[0]
         self.history = [system_msg]
         if self.session_file is not None:
             self.session_file.parent.mkdir(parents=True, exist_ok=True)
             self.session_file.write_text("", encoding="utf-8")
+
+
+    def find_by_extensions(
+            self,
+            root_dir: typing.Union[str, pathlib.Path],
+            extensions: typing.Sequence[str],
+            recursive: bool = True,
+            max_items: int = 200,
+            ) -> str:
+        return agentkit.search_files_by_extensions(
+                root_dir=root_dir,
+                extensions=extensions,
+                recursive=recursive,
+                max_items=max_items,
+                )
 
     def list_directory_files(
         self,
@@ -293,17 +359,27 @@ class AIESDAChatAgent:
         pattern: str = "*",
         recursive: bool = True,
         max_items: int = 200,
+        include_hidden: bool = False,
     ) -> str:
-        """List matching files under root_dir for grounded inspection."""
         base = pathlib.Path(root_dir).expanduser()
         if not base.exists():
             return f"[File Error] Directory does not exist: {base}"
         if not base.is_dir():
             return f"[File Error] Not a directory: {base}"
 
+        def _is_hidden(path: pathlib.Path) -> bool:
+            if include_hidden:
+                return False
+            try:
+                rel_parts = path.relative_to(base).parts
+            except ValueError:
+                rel_parts = (path.name,)
+            return any(part.startswith(".") for part in rel_parts)
+
+        raw_matches = base.rglob(pattern) if recursive else base.glob(pattern)
         matches = sorted(
-            p for p in (base.rglob(pattern) if recursive else base.glob(pattern))
-            if p.is_file()
+            p for p in raw_matches
+            if p.is_file() and not _is_hidden(p)
         )
         if not matches:
             return f"No files matching '{pattern}' found in {base}."
@@ -314,20 +390,145 @@ class AIESDAChatAgent:
             lines.append(f"... ({len(matches) - max_items} additional files truncated)")
         return "\n".join(lines)
 
-    def find_by_extensions(
-            self,
-            root_dir: typing.Union[str, pathlib.Path],
-            extensions: typing.Sequence[str],
-            recursive: bool = True,
-            max_items: int = 200,
-            ) -> str:
-        """Agent wrapper for searching files by extension under root_dir."""
-        return agentkit.search_files_by_extensions(
-                root_dir=root_dir,
-                extensions=extensions,
-                recursive=recursive,
-                max_items=max_items,
-                )
+
+    @staticmethod
+    def parse_args(argv: typing.List[str]) -> argparse.Namespace:
+        parser = argparse.ArgumentParser(
+            description="Internal local chatbot agent for AIESDA."
+        )
+        parser.add_argument(
+            "--ollama-url",
+            default="http://localhost:11434",
+            help="Base URL for local Ollama server (default: http://localhost:11434)",
+        )
+        parser.add_argument(
+            "--model",
+            default="qwen3:14b",
+            help="Local model name in Ollama (default: qwen3:14b)",
+        )
+        parser.add_argument(
+            "--timeout",
+            type=float,
+            default=300.0,
+            help="Request timeout in seconds (default: 300.0)",
+        )
+        parser.add_argument(
+            "--prompt",
+            default=None,
+            help="Optional single-shot prompt (non-interactive mode)",
+        )
+        parser.add_argument(
+            "--user",
+            default=None,
+            help="HPC username for per-user session storage",
+        )
+        parser.add_argument(
+            "--session-file",
+            default=None,
+            help="Path to JSONL session history file",
+        )
+        return parser.parse_args(argv)
+
+    def run_interactive_loop(self) -> None:
+        """Run an interactive CLI chat loop with slash commands on this agent."""
+        readline_mod = None
+        history_file: typing.Optional[pathlib.Path] = None
+        try:
+            import readline as _readline
+            readline_mod = _readline
+        except ImportError:
+            readline_mod = None
+
+        session_path = getattr(self, "session_file", None)
+        if readline_mod is not None and session_path is not None:
+            session_path = pathlib.Path(session_path)
+            history_file = session_path.parent / f".readline_history_{getattr(self, 'user', 'default')}"
+            try:
+                readline_mod.set_history_length(500)
+                if history_file.is_file():
+                    readline_mod.read_history_file(str(history_file))
+            except OSError:
+                pass
+
+        print(f"AIESDA Agent ready (model={self.model}, url={self.ollama_base_url})")
+        print(
+            "Commands: /help | /reset | /scan <log_path> | /export <log_path> <out_path> | "
+            "/read <file_path> | /glob <root_dir> [pattern] | /modules <m1> [m2 ...] | "
+            "/triage <text> | /exit\n"
+        )
+
+        prompt_str = getattr(self, "prompt", "You> ")
+        try:
+            while True:
+                try:
+                    user_input = input(prompt_str).strip()
+                except (EOFError, KeyboardInterrupt):
+                    print("\nExiting agent.")
+                    break
+
+                if not user_input:
+                    continue
+
+                if user_input in ("/exit", "/quit"):
+                    print("Exiting agent.")
+                    break
+
+                if user_input == "/help":
+                    print(HELP_TEXT)
+                    continue
+
+                if user_input == "/reset":
+                    self.reset_history()
+                    print("Conversation history cleared.")
+                    continue
+
+                if user_input.startswith("/scan "):
+                    print(self.handle_scan_command(user_input[6:]))
+                    continue
+
+                if user_input.startswith("/export "):
+                    print(self.handle_export_command(user_input[8:]))
+                    continue
+
+                if user_input.startswith("/read "):
+                    print(self.handle_read_command(user_input[6:]))
+                    continue
+
+                if user_input.startswith("/glob "):
+                    print(self.handle_glob_command(user_input[6:]))
+                    continue
+
+                if user_input.startswith("/modules "):
+                    print(self.handle_modules_command(user_input[9:]))
+                    continue
+
+                if user_input.startswith("/triage "):
+                    print(self.handle_triage_command(user_input[8:]))
+                    continue
+
+                content_match = self.handle_content_search_query(user_input)
+                if content_match is not None:
+                    print(f"\n{content_match}\n")
+                    continue
+
+                listing = self.handle_file_listing_query(user_input)
+                if listing is not None:
+                    print(f"\n{listing}\n")
+                    continue
+
+                reply = self.chat(user_input)
+                print(f"\nAgent> {reply}\n")
+        finally:
+            if readline_mod is not None and history_file is not None:
+                try:
+                    history_file.parent.mkdir(parents=True, exist_ok=True)
+                    readline_mod.write_history_file(str(history_file))
+                except OSError:
+                    pass
 
 
-
+# ---------------------------------------------------------------------------
+# End of class AIESDAChatAgent (chatbot agent class for AIESDA)
+# ---------------------------------------------------------------------------
+parse_args = AIESDAChatAgent.parse_args
+run_interactive_loop = AIESDAChatAgent.run_interactive_loop
